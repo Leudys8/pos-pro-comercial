@@ -434,7 +434,7 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                        <template x-for="num in [1,2,3,4,5,6,7,8,9,10]" :key="'mesa-' + num">
+                        <template x-for="num in [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]" :key="'mesa-' + num">
                             <button type="button" @click="selectTableForOrder('Mesa ' + num)"
                                     :class="getActiveOrderForTable('Mesa ' + num)
                                         ? (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-amber-600 border-amber-400 text-white shadow-lg' : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25')
