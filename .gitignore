@@ -1,0 +1,28 @@
+# Archivos locales por cliente (NUNCA subir a GitHub)
+.env
+config/local.php
+storage/certs/*
+!storage/certs/.htaccess
+
+# Logs y temporales
+*.log
+lh_err.txt
+lh_out.txt
+lt.txt
+lt_err.txt
+pinggy.txt
+pinggy_err.txt
+serveo.txt
+serveo_err.txt
+tunnel.txt
+tunnel_err.txt
+tunnel_out.txt
+tunnel_runner.ps1
+tunnel_watcher.ps1
+
+# IDE, sistema y artefactos internos
+.idea/
+.vscode/
+.artifacts/
+.DS_Store
+Thumbs.db

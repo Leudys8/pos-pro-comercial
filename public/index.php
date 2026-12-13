@@ -1,0 +1,3442 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS Pro Comercial - República Dominicana (DGII & e-CF)</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Estilos de Impresión Térmica (80mm / 58mm) -->
+    <style>
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #thermal-receipt, #thermal-receipt *, #cash-report-receipt, #cash-report-receipt * {
+                visibility: visible !important;
+            }
+            #thermal-receipt, #cash-report-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="h-full font-sans text-slate-100 antialiased flex flex-col overflow-hidden" x-data="posApp()">
+
+    <!-- Notification Toast Barcode Scan Error -->
+    <div x-show="scanNotification" x-transition class="fixed top-4 right-4 bg-rose-600 text-white font-bold px-4 py-3 rounded-2xl shadow-2xl z-50 flex items-center space-x-2 text-xs border border-rose-400">
+        <i class="fa-solid fa-triangle-exclamation text-base"></i>
+        <span x-text="scanNotification"></span>
+    </div>
+
+    <!-- ==================== PANTALLA DE INICIO DE SESIÓN (LOGIN) ==================== -->
+    <div x-show="!currentUser" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-8 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-indigo-600/20 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-indigo-500/30">
+                    <i class="fa-solid fa-cash-register text-3xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white">POS Pro Comercial</h2>
+                <p class="text-xs text-slate-400 mt-1">República Dominicana & Facturación DGII</p>
+            </div>
+
+            <!-- Error de Login -->
+            <div x-show="loginError" class="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-4 py-2.5 rounded-xl text-xs font-semibold mb-4 text-center" x-text="loginError"></div>
+
+            <form @submit.prevent="login()" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Correo Electrónico</label>
+                    <input type="email" x-model="loginForm.email" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Contraseña</label>
+                    <input type="password" x-model="loginForm.password" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 text-sm">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 transition-all text-sm">
+                    Iniciar Sesión
+                </button>
+            </form>
+
+            <div class="mt-6 pt-6 border-t border-slate-800 text-center space-y-2">
+                <p class="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Acceso Rápido Demo</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button @click="quickLogin('admin')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2 rounded-xl text-xs font-semibold transition-all">
+                        👑 Admin
+                    </button>
+                    <button @click="quickLogin('cajero')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2 rounded-xl text-xs font-semibold transition-all">
+                        👩‍💼 Cajera
+                    </button>
+                    <button @click="quickLogin('camarera')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2 rounded-xl text-xs font-semibold transition-all">
+                        🍽️ Camarera
+                    </button>
+                    <button @click="quickLogin('cocina')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2 rounded-xl text-xs font-semibold transition-all">
+                        👨‍🍳 Cocina
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Barra Superior (Solo visible al estar autenticado) -->
+    <header x-show="currentUser" class="bg-slate-800 border-b border-slate-700 px-6 py-3 flex justify-between items-center shadow-lg shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-md shadow-indigo-500/30">
+                <i class="fa-solid fa-cash-register text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-base font-bold tracking-wide">POS Pro <span class="text-xs bg-indigo-500/25 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-500/40" x-text="business.dgii_enabled == 1 ? 'DGII e-CF Connect' : 'Modo Comercial / Sin DGII'"></span></h1>
+                <p class="text-[11px] text-slate-400" x-text="business.business_name || 'Comercial Pro'"></p>
+            </div>
+        </div>
+
+        <!-- Navegación por Módulos Filtrados según Rol -->
+        <nav class="hidden md:flex space-x-1 bg-slate-900/80 p-1 rounded-2xl border border-slate-700">
+            <button x-show="isTabAllowed('pos')" @click="activeTab = 'pos'; $nextTick(() => focusBarcodeSearch())" :class="activeTab === 'pos' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-cash-register"></i><span>POS</span>
+            </button>
+            <button x-show="isTabAllowed('orders')" @click="activeTab = 'orders'; loadOrders()" :class="activeTab === 'orders' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-bell-concierge"></i><span>Órdenes</span>
+            </button>
+            <button x-show="isTabAllowed('kitchen')" @click="activeTab = 'kitchen'; loadOrders()" :class="activeTab === 'kitchen' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-fire-burner"></i><span>Cocina</span>
+                <span x-show="ordersList.filter(o => o.status === 'pending').length > 0" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold" x-text="ordersList.filter(o => o.status === 'pending').length"></span>
+            </button>
+            <button x-show="isTabAllowed('inventory')" @click="activeTab = 'inventory'; loadInventory()" :class="activeTab === 'inventory' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-boxes-stacked"></i><span>Inventario</span>
+            </button>
+            <button x-show="isTabAllowed('customers')" @click="activeTab = 'customers'; loadCustomers()" :class="activeTab === 'customers' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-users"></i><span>Clientes</span>
+            </button>
+            <button x-show="isTabAllowed('reports')" @click="activeTab = 'reports'; loadReports()" :class="activeTab === 'reports' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-chart-line"></i><span>Ventas</span>
+            </button>
+            <button x-show="isTabAllowed('cash')" @click="activeTab = 'cash'; loadCashStatus()" :class="activeTab === 'cash' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-vault"></i><span>Caja</span>
+            </button>
+            <button x-show="isTabAllowed('users')" @click="activeTab = 'users'; loadUsers()" :class="activeTab === 'users' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-user-gear"></i><span>Usuarios</span>
+            </button>
+            <button x-show="isTabAllowed('dgii_config')" @click="activeTab = 'dgii_config'; loadBusinessConfig()" :class="activeTab === 'dgii_config' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-shield-halved"></i><span>Config. DGII</span>
+            </button>
+        </nav>
+
+        <div class="flex items-center space-x-4">
+            <!-- Toggle Modo DGII / Sin DGII (Solo Admin) -->
+            <template x-if="currentUser?.role_name === 'Administrador'">
+                <button @click="toggleDgiiMode()" :class="business.dgii_enabled == 1 ? 'bg-indigo-600/20 text-indigo-400 border-indigo-500/40' : 'bg-slate-700 text-slate-300 border-slate-600'" class="text-xs px-3 py-1.5 rounded-xl border font-semibold transition-all flex items-center space-x-1.5" title="Cambiar modo fiscal">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span x-text="business.dgii_enabled == 1 ? 'DGII Activado' : 'Sin DGII (Comercial)'"></span>
+                </button>
+            </template>
+
+            <!-- Usuario Conectado e Insignia de Rol -->
+            <div class="text-right flex items-center space-x-3 bg-slate-900/60 px-3 py-1.5 rounded-2xl border border-slate-700">
+                <div>
+                    <p class="text-xs font-bold text-white" x-text="currentUser?.name || 'Usuario'"></p>
+                    <p class="text-[10px] font-semibold text-indigo-400" x-text="currentUser?.role_name || 'Rol'"></p>
+                </div>
+                <button @click="logout()" class="text-slate-400 hover:text-rose-400 text-xs p-1 transition-colors" title="Cerrar Sesión">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Menú Móvil -->
+    <div x-show="currentUser" class="md:hidden bg-slate-800 border-b border-slate-700 flex justify-around items-center px-2 py-2 text-[11px] overflow-x-auto gap-1 shrink-0">
+        <button x-show="isTabAllowed('pos')" @click="activeTab = 'pos'; $nextTick(() => focusBarcodeSearch())" :class="activeTab === 'pos' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-cash-register mb-1 text-base"></i><span>POS</span></button>
+        <button x-show="isTabAllowed('orders')" @click="activeTab = 'orders'; loadOrders()" :class="activeTab === 'orders' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-bell-concierge mb-1 text-base"></i><span>Órdenes</span></button>
+        <button x-show="isTabAllowed('kitchen')" @click="activeTab = 'kitchen'; loadOrders()" :class="activeTab === 'kitchen' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-fire-burner mb-1 text-base"></i><span>Cocina</span></button>
+        <button x-show="isTabAllowed('inventory')" @click="activeTab = 'inventory'; loadInventory()" :class="activeTab === 'inventory' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-boxes-stacked mb-1 text-base"></i><span>Inventario</span></button>
+        <button x-show="isTabAllowed('customers')" @click="activeTab = 'customers'; loadCustomers()" :class="activeTab === 'customers' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-users mb-1 text-base"></i><span>Clientes</span></button>
+        <button x-show="isTabAllowed('reports')" @click="activeTab = 'reports'; loadReports()" :class="activeTab === 'reports' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-chart-line mb-1 text-base"></i><span>Ventas</span></button>
+        <button x-show="isTabAllowed('cash')" @click="activeTab = 'cash'; loadCashStatus()" :class="activeTab === 'cash' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-vault mb-1 text-base"></i><span>Caja</span></button>
+        <button x-show="isTabAllowed('users')" @click="activeTab = 'users'; loadUsers()" :class="activeTab === 'users' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-user-gear mb-1 text-base"></i><span>Usuarios</span></button>
+        <button x-show="isTabAllowed('dgii_config')" @click="activeTab = 'dgii_config'; loadBusinessConfig()" :class="activeTab === 'dgii_config' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-shield-halved mb-1 text-base"></i><span>DGII</span></button>
+    </div>
+
+    <!-- ==================== MÓDULO 1: POS (PUNTO DE VENTA) ==================== -->
+    <main x-show="currentUser && activeTab === 'pos'" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+        <!-- Izquierda: Catálogo -->
+        <section class="lg:col-span-7 xl:col-span-8 flex flex-col min-h-0 p-4 lg:p-6 overflow-y-auto bg-slate-900/50">
+            <div class="mb-6 flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                        <i class="fa-solid fa-barcode text-indigo-400"></i>
+                    </span>
+                    <input type="text" x-ref="barcodeInput" x-model="searchQuery" @keydown.enter.prevent="handleBarcodeScan()" placeholder="Escanea el código de barras de fábrica o busca por nombre..."
+                           class="w-full pl-11 pr-4 py-3.5 bg-slate-800 border-2 border-indigo-500/50 focus:border-indigo-500 rounded-2xl text-sm focus:outline-none transition-all shadow-inner text-white font-medium placeholder-slate-400">
+                </div>
+                <div class="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
+                    <button @click="selectedCategory = 'all'" :class="selectedCategory === 'all' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-4 py-3 rounded-2xl text-sm font-medium transition-all whitespace-nowrap border border-slate-700">
+                        Todos
+                    </button>
+                    <template x-for="cat in categories" :key="cat">
+                        <button @click="selectedCategory = cat" :class="selectedCategory === cat ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-4 py-3 rounded-2xl text-sm font-medium transition-all whitespace-nowrap border border-slate-700" x-text="cat">
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Barra Rápida de Órdenes por Cobrar (Sin salir del POS) -->
+            <div x-show="ordersList.length > 0" class="mb-4 bg-slate-800/90 border border-indigo-500/30 rounded-2xl p-3 space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="font-bold text-indigo-300 flex items-center space-x-1.5">
+                        <i class="fa-solid fa-bell-concierge text-amber-400"></i>
+                        <span>Órdenes Abiertas / Listas para Cobrar (<span x-text="ordersList.length"></span>)</span>
+                    </span>
+                    <button type="button" @click="loadOrders()" class="text-[11px] text-slate-400 hover:text-white"><i class="fa-solid fa-rotate mr-1"></i>Actualizar</button>
+                </div>
+                <div class="flex gap-2 overflow-x-auto pb-1">
+                    <template x-for="ord in [...ordersList].sort((a,b) => (a.status === 'ready' ? -1 : 1) - (b.status === 'ready' ? -1 : 1))" :key="'pos-ord-' + ord.id">
+                        <button type="button" @click="sendOrderToPos(ord)"
+                                :class="{
+                                    'bg-emerald-600/20 border-emerald-500/60 hover:bg-emerald-600/30 text-emerald-200': ord.status === 'ready',
+                                    'bg-sky-600/15 border-sky-500/40 hover:bg-sky-600/25 text-sky-200': ord.status === 'preparing',
+                                    'bg-amber-600/15 border-amber-500/40 hover:bg-amber-600/25 text-amber-200': ord.status === 'pending'
+                                }"
+                                class="px-3 py-2 rounded-xl border text-left transition-all whitespace-nowrap flex items-center space-x-2.5 shrink-0 shadow-sm">
+                            <div>
+                                <div class="text-xs font-bold flex items-center space-x-1.5">
+                                    <span x-text="'#' + ord.id + ' ' + ord.table_or_customer"></span>
+                                    <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-black/30 font-extrabold"
+                                          x-text="ord.status === 'ready' ? 'LISTA' : (ord.status === 'preparing' ? 'PREP.' : 'PEND.')"></span>
+                                </div>
+                                <div class="text-[10px] opacity-80 font-mono"
+                                     x-text="(ord.items || []).length + ' ítem(s) · Sub RD$' + (ord.items || []).reduce((s, it) => s + (parseFloat(it.quantity) * parseFloat(it.unit_price)), 0).toFixed(0)"></div>
+                            </div>
+                            <span class="bg-white/10 px-2 py-1 rounded-lg text-[10px] font-bold">Cobrar →</span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Grid Productos -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 pb-20">
+                <template x-for="product in filteredProducts" :key="product.id">
+                    <div @click="addToCart(product); playBeep('success')"
+                         class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500/50 rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 transform hover:-translate-y-1 shadow-lg group">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-[10px] bg-indigo-500/20 text-indigo-400 font-semibold px-2 py-0.5 rounded-full border border-indigo-500/30" x-text="product.category_name || 'General'"></span>
+                                <span class="text-xs font-mono text-slate-400" x-text="product.product_type === 'prepared' ? 'Menú / Pizza' : 'Stock: ' + product.stock"></span>
+                            </div>
+                            <h3 class="text-sm font-semibold text-slate-200 group-hover:text-indigo-400 transition-colors line-clamp-2" x-text="product.name"></h3>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between">
+                            <span class="text-base font-bold text-emerald-400" x-text="'RD$' + parseFloat(product.sale_price).toFixed(2)"></span>
+                            <div class="w-8 h-8 rounded-xl bg-indigo-600/20 group-hover:bg-indigo-600 text-indigo-400 group-hover:text-white flex items-center justify-center transition-all">
+                                <i class="fa-solid fa-plus text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </section>
+
+        <!-- Derecha: Carrito & Cobro Multi-Ticket -->
+        <section class="lg:col-span-5 xl:col-span-4 bg-slate-800 border-l border-slate-700 flex flex-col h-full min-h-0 overflow-hidden shadow-2xl z-10">
+
+            <!-- Barra de Pestañas Multi-Ticket / Ventas Simultáneas -->
+            <div class="p-2 border-b border-slate-700 bg-slate-900/90 flex items-center space-x-2 overflow-x-auto shrink-0">
+                <template x-for="(t, idx) in tickets" :key="t.id">
+                    <div @click="selectTicket(idx)"
+                         :class="idx === activeTicketIndex ? 'bg-indigo-600 text-white border-indigo-400 font-bold shadow' : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-slate-200'"
+                         class="px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition-all flex items-center space-x-2 whitespace-nowrap group">
+                        <i class="fa-solid fa-receipt text-[11px]"></i>
+                        <span x-text="t.name"></span>
+                        <span class="text-[10px] opacity-80 font-mono font-bold" x-text="'RD$' + (t.items || []).reduce((s, i) => s + (i.sale_price * i.quantity * (1 + (parseFloat(i.tax_rate ?? 18) / 100))), 0).toFixed(0)"></span>
+                        <button type="button" @click.stop="closeTicket(idx)" class="text-slate-400 group-hover:text-white hover:text-rose-400 ml-1 p-0.5" title="Cerrar ticket">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                </template>
+                <button type="button" @click="addNewTicket()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-400 hover:text-indigo-300 border border-slate-700 text-xs font-semibold transition-all flex items-center space-x-1 whitespace-nowrap shadow" title="Abrir nuevo ticket en espera">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    <span>Nuevo Ticket</span>
+                </button>
+            </div>
+
+            <!-- Encabezado Ticket Activo -->
+            <div class="px-4 py-2.5 border-b border-slate-700 flex justify-between items-center bg-slate-800/90 shrink-0">
+                <h2 class="font-bold text-sm sm:text-base flex items-center space-x-2">
+                    <i class="fa-solid fa-cart-shopping text-indigo-400"></i>
+                    <span x-text="currentTicket ? currentTicket.name : 'Ticket de Venta'"></span>
+                </h2>
+                <button @click="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors">
+                    <i class="fa-solid fa-trash-can mr-1"></i> Vaciar
+                </button>
+            </div>
+
+            <!-- Selector Cliente y Tipo e-CF -->
+            <div class="px-4 py-2.5 border-b border-slate-700 bg-slate-800/50 space-y-2 shrink-0">
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-xs font-medium text-slate-400"><i class="fa-solid fa-user-shield text-indigo-400 mr-1"></i> Cliente (RNC / Cédula)</label>
+                        <button @click="openQuickCustomerModal()" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center space-x-1">
+                            <i class="fa-solid fa-plus text-[10px]"></i><span>Nuevo Cliente</span>
+                        </button>
+                    </div>
+                    <select x-model="selectedCustomer" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 text-slate-200">
+                        <template x-for="cust in customers" :key="cust.id">
+                            <option :value="cust.id" x-text="cust.business_name + ' (' + cust.rnc_cedula + ')'"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <!-- Nombre rápido en Ticket sin registrar cliente -->
+                <div x-show="selectedCustomer == 1">
+                    <label class="block text-xs font-medium text-slate-400 mb-1"><i class="fa-solid fa-signature text-indigo-400 mr-1"></i> Nombre en Ticket (Opcional)</label>
+                    <input type="text" x-model="customerName" placeholder="Ej: Juan Pérez, Mesa 4, Delivery..."
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 text-slate-200 placeholder-slate-500">
+                </div>
+
+                <!-- Si DGII está activo, muestra selector e-CF -->
+                <div x-show="business.dgii_enabled == 1">
+                    <label class="block text-xs font-medium text-slate-400 mb-1"><i class="fa-solid fa-file-invoice text-indigo-400 mr-1"></i> Tipo Comprobante e-CF (DGII)</label>
+                    <select x-model="ecfType" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 text-slate-200">
+                        <option value="32">32 - Factura de Consumo e-CF</option>
+                        <option value="31">31 - Factura de Crédito Fiscal e-CF</option>
+                        <option value="34">34 - Nota de Crédito e-CF</option>
+                        <option value="33">33 - Nota de Débito e-CF</option>
+                        <option value="45">45 - Comprobante Gubernamental e-CF</option>
+                        <option value="44">44 - Regímenes Especiales e-CF</option>
+                    </select>
+                </div>
+
+                <!-- Si DGII está desactivado, muestra Ticket Comercial -->
+                <div x-show="business.dgii_enabled == 0" class="bg-slate-900/60 p-3 rounded-xl border border-slate-700 text-xs flex justify-between items-center">
+                    <span class="text-slate-400"><i class="fa-solid fa-receipt text-emerald-400 mr-1"></i> Comprobante: <b>Ticket Comercial / No Fiscal</b></span>
+                    <span class="bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded text-[10px] font-bold">Control Interno</span>
+                </div>
+            </div>
+
+            <!-- Items Carrito -->
+            <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3 divide-y divide-slate-700/50">
+                <template x-for="(item, index) in cart" :key="index">
+                    <div class="pt-3 first:pt-0 flex items-center justify-between gap-3">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-medium text-slate-200 truncate" x-text="item.name"></h4>
+                            <p class="text-xs text-slate-400" x-text="'RD$' + parseFloat(item.sale_price).toFixed(2) + ' c/u (' + (item.sale_unit || 'Unidad') + ')'"></p>
+                        </div>
+                        <div class="flex items-center space-x-1.5">
+                            <button @click="updateQuantity(index, -1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-xs text-slate-300 transition-colors">
+                                <i class="fa-solid fa-minus"></i>
+                            </button>
+                            <input type="number" min="1" x-model.number="item.quantity" @input="validateCartQuantity(index)" @change="validateCartQuantity(index)"
+                                   class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 text-center font-bold text-sm text-indigo-400 focus:border-indigo-500 focus:outline-none font-mono shadow-inner">
+                            <button @click="updateQuantity(index, 1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-xs text-slate-300 transition-colors">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                        <div class="text-right font-semibold text-sm text-emerald-400 w-20" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(2)"></div>
+                    </div>
+                </template>
+                <div x-show="cart.length === 0" class="h-full flex flex-col items-center justify-center text-slate-500 py-12">
+                    <i class="fa-solid fa-basket-shopping text-4xl mb-3 text-slate-600"></i>
+                    <p class="text-sm">El carrito está vacío</p>
+                    <p class="text-xs text-slate-600 mt-1">Escanea un código de barras para iniciar</p>
+                </div>
+            </div>
+
+            <!-- Totales y Pago -->
+            <div class="p-3 sm:p-4 border-t border-slate-700 bg-slate-800/90 space-y-2.5 shrink-0">
+                <div class="space-y-1.5 text-sm">
+                    <div class="flex justify-between text-slate-400">
+                        <span>Subtotal</span>
+                        <span x-text="'RD$' + subtotal.toFixed(2)"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-400">
+                        <span>ITBIS</span>
+                        <span x-text="'RD$' + taxTotal.toFixed(2)"></span>
+                    </div>
+                    <div class="flex justify-between text-lg font-bold text-white pt-2 border-t border-slate-700">
+                        <span>Total a Pagar</span>
+                        <span class="text-emerald-400" x-text="'RD$' + total.toFixed(2)"></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-5 gap-1.5 pt-1">
+                    <button @click="paymentMethod = 'cash'" :class="paymentMethod === 'cash' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-money-bill-wave mb-1 text-sm"></i> Efectivo
+                    </button>
+                    <button @click="paymentMethod = 'card'" :class="paymentMethod === 'card' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-credit-card mb-1 text-sm"></i> Tarjeta
+                    </button>
+                    <button @click="paymentMethod = 'transfer'" :class="paymentMethod === 'transfer' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-mobile-screen mb-1 text-sm"></i> Transfer
+                    </button>
+                    <button @click="paymentMethod = 'credit'" :class="paymentMethod === 'credit' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-file-invoice mb-1 text-sm"></i> Crédito
+                    </button>
+                    <button @click="paymentMethod = 'mixed'" :class="paymentMethod === 'mixed' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-layer-group mb-1 text-sm"></i> Mixto
+                    </button>
+                </div>
+
+                <button @click="checkout()" :disabled="cart.length === 0 || loading"
+                        class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center space-x-2 text-base">
+                    <span x-show="!loading"><i class="fa-solid fa-check-to-slot mr-2"></i> <span x-text="business.dgii_enabled == 1 ? 'Procesar Venta & e-CF' : 'Procesar Venta & Imprimir Ticket'"></span></span>
+                    <span x-show="loading"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Procesando Venta...</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MÓDULO EXTRA 1: ÓRDENES (CAMARERA) ==================== -->
+    <main x-show="currentUser && activeTab === 'orders'" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-slate-900/50">
+        <!-- Switcher Móvil para Órdenes -->
+        <div class="lg:hidden grid grid-cols-3 gap-1.5 p-2 bg-slate-900 border-b border-slate-700 shrink-0">
+            <button type="button" @click="mobileOrdersView = 'menu'"
+                    :class="mobileOrdersView === 'menu' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400'"
+                    class="py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-utensils"></i><span>Menú</span>
+            </button>
+            <button type="button" @click="mobileOrdersView = 'compose'; desktopOrdersTab = 'compose'"
+                    :class="mobileOrdersView === 'compose' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400'"
+                    class="py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-receipt"></i>
+                <span x-text="'Orden (' + orderForm.items.reduce((s, i) => s + i.quantity, 0) + ')'"></span>
+            </button>
+            <button type="button" @click="mobileOrdersView = 'active'; desktopOrdersTab = 'active'; loadOrders()"
+                    :class="mobileOrdersView === 'active' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400'"
+                    class="py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-list-check"></i><span>Abiertas (<span x-text="ordersList.length"></span>)</span>
+            </button>
+        </div>
+
+        <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+            <!-- Izquierda: Mapa de Mesas + Menú Rápido -->
+            <section :class="mobileOrdersView === 'menu' ? 'flex' : 'hidden lg:flex'" class="lg:col-span-7 xl:col-span-8 flex-col p-3 sm:p-5 overflow-y-auto min-h-0 space-y-4">
+                <!-- Mapa Rápido de Mesas -->
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 sm:p-4 space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-300"><i class="fa-solid fa-chair text-indigo-400 mr-1.5"></i>Mapa de Mesas (Toca para asignar o agregar platos)</span>
+                        <div class="flex items-center space-x-3 text-[10px]">
+                            <span class="text-emerald-400">● Libre</span>
+                            <span class="text-amber-400">● Ocupada</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                        <template x-for="num in [1,2,3,4,5,6,7,8,9,10]" :key="'mesa-' + num">
+                            <button type="button" @click="selectTableForOrder('Mesa ' + num)"
+                                    :class="getActiveOrderForTable('Mesa ' + num)
+                                        ? (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-amber-600 border-amber-400 text-white shadow-lg' : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25')
+                                        : (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-emerald-500/50')"
+                                    class="py-2 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center">
+                                <span x-text="'Mesa ' + num"></span>
+                                <span class="text-[9px] font-normal mt-0.5"
+                                      x-text="getActiveOrderForTable('Mesa ' + num) ? ('#' + getActiveOrderForTable('Mesa ' + num).id + ' · ' + (getActiveOrderForTable('Mesa ' + num).status === 'ready' ? 'Lista' : 'Abierta')) : 'Libre'"></span>
+                            </button>
+                        </template>
+                        <button type="button" @click="orderForm.order_type = 'llevar'; editingOrderId = null; orderForm.table_or_customer = 'Para Llevar'"
+                                :class="orderForm.order_type === 'llevar' ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'"
+                                class="py-2 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center">
+                            <span>🛍️ Llevar</span>
+                        </button>
+                        <button type="button" @click="orderForm.order_type = 'delivery'; editingOrderId = null; orderForm.table_or_customer = ''"
+                                :class="orderForm.order_type === 'delivery' ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'"
+                                class="py-2 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center">
+                            <span>🛵 Delivery</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Buscador y Categorías -->
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-magnifying-glass text-indigo-400"></i></span>
+                        <input type="text" x-model="orderSearchQuery" placeholder="Buscar plato, pizza o bebida..."
+                               class="w-full pl-11 pr-4 py-2.5 bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-2xl text-sm focus:outline-none text-white">
+                    </div>
+                    <div class="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
+                        <button @click="orderCategoryFilter = 'all'" :class="orderCategoryFilter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-3.5 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap border border-slate-700">Todos</button>
+                        <template x-for="cat in categories" :key="cat">
+                            <button @click="orderCategoryFilter = cat" :class="orderCategoryFilter === cat ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-3.5 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap border border-slate-700" x-text="cat"></button>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Grid Productos para Orden -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 pb-6">
+                    <template x-for="product in filteredOrderProducts" :key="'ord-' + product.id">
+                        <div @click="addProductToOrder(product)"
+                             class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-indigo-500/60 rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer transition-all shadow active:scale-95 group">
+                            <div>
+                                <span class="text-[10px] bg-indigo-500/20 text-indigo-400 font-semibold px-2 py-0.5 rounded-full" x-text="product.category_name || 'Menú'"></span>
+                                <h3 class="text-sm font-semibold text-white mt-2 line-clamp-2 group-hover:text-indigo-400" x-text="product.name"></h3>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between">
+                                <span class="text-sm font-bold text-emerald-400" x-text="'RD$' + parseFloat(product.sale_price).toFixed(2)"></span>
+                                <span class="w-8 h-8 rounded-xl bg-indigo-600/25 group-hover:bg-indigo-600 text-indigo-400 group-hover:text-white flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </section>
+
+            <!-- Derecha: Armar / Agregar a Orden + Cuentas Abiertas -->
+            <section :class="mobileOrdersView !== 'menu' ? 'flex' : 'hidden lg:flex'" class="lg:col-span-5 xl:col-span-4 bg-slate-800 border-l border-slate-700 flex-col h-full min-h-0 overflow-hidden">
+                <!-- Tabs Derecha en Desktop -->
+                <div class="hidden lg:grid grid-cols-2 gap-1 p-2 bg-slate-900/90 border-b border-slate-700 shrink-0">
+                    <button type="button" @click="desktopOrdersTab = 'compose'"
+                            :class="desktopOrdersTab === 'compose' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'"
+                            class="py-2 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-pen-to-square mr-1"></i>
+                        <span x-text="editingOrderId ? 'Agregando a #' + editingOrderId : 'Nueva Orden (' + orderForm.items.reduce((s, i) => s + i.quantity, 0) + ')'"></span>
+                    </button>
+                    <button type="button" @click="desktopOrdersTab = 'active'; loadOrders()"
+                            :class="desktopOrdersTab === 'active' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'"
+                            class="py-2 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-bell-concierge mr-1"></i>
+                        <span>Cuentas Abiertas (<span x-text="ordersList.length"></span>)</span>
+                    </button>
+                </div>
+
+                <!-- Panel Componer / Agregar a Orden -->
+                <div x-show="desktopOrdersTab === 'compose'"
+                     class="flex-1 min-h-0 flex flex-col overflow-hidden">
+                    <div class="p-3.5 border-b border-slate-700 space-y-2.5 shrink-0">
+                        <div class="flex justify-between items-center">
+                            <h2 class="font-bold text-sm text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-bell-concierge text-indigo-400"></i>
+                                <span x-text="editingOrderId ? 'Agregar platos a Orden #' + editingOrderId : 'Nueva Orden'"></span>
+                            </h2>
+                            <div class="flex items-center space-x-2">
+                                <button x-show="editingOrderId" type="button" @click="editingOrderId = null; orderForm = { order_type: 'mesa', table_or_customer: '', notes: '', items: [] }" class="text-xs text-amber-400 hover:text-amber-300 font-semibold">Cancelar edición</button>
+                                <button type="button" @click="orderForm.items = []; orderForm.notes = ''" class="text-xs text-rose-400 hover:text-rose-300">Vaciar</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2" x-show="!editingOrderId">
+                            <input type="text" x-model="orderForm.table_or_customer" placeholder="Mesa o Cliente *"
+                                   class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-semibold">
+                            <select x-model="orderForm.order_type" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                <option value="mesa">🍽️ Mesa</option>
+                                <option value="llevar">🛍️ Para Llevar</option>
+                                <option value="delivery">🛵 Delivery</option>
+                            </select>
+                        </div>
+                        <div x-show="editingOrderId" class="bg-amber-500/15 border border-amber-500/30 rounded-xl px-3 py-2 text-xs text-amber-300 font-semibold flex justify-between">
+                            <span>Agregando a: <strong x-text="orderForm.table_or_customer"></strong></span>
+                            <span x-text="'Orden #' + editingOrderId"></span>
+                        </div>
+                        <input type="text" x-model="orderForm.notes" placeholder="Notas para cocina (sin cebolla, bien cocida...)"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <!-- Lista de ítems en composición -->
+                    <div class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5 divide-y divide-slate-700/60">
+                        <template x-for="(item, idx) in orderForm.items" :key="idx">
+                            <div class="pt-2.5 first:pt-0 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-white truncate flex-1" x-text="item.name"></span>
+                                    <div class="flex items-center space-x-1">
+                                        <button type="button" @click="updateOrderItemQty(idx, -1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-white">-</button>
+                                        <span class="w-7 text-center text-xs font-bold text-indigo-400 font-mono" x-text="item.quantity"></span>
+                                        <button type="button" @click="updateOrderItemQty(idx, 1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-white">+</button>
+                                    </div>
+                                    <span class="text-xs font-bold text-emerald-400 w-16 text-right font-mono" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(0)"></span>
+                                </div>
+                                <input type="text" x-model="item.item_notes" placeholder="Nota del plato (opcional)"
+                                       class="w-full bg-slate-900/70 border border-slate-700/80 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </template>
+                        <div x-show="orderForm.items.length === 0" class="h-full flex flex-col items-center justify-center text-slate-500 py-8 text-xs">
+                            <i class="fa-solid fa-utensils text-3xl mb-2 text-slate-600"></i>
+                            <p>Selecciona una mesa y toca los platos del menú</p>
+                        </div>
+                    </div>
+
+                    <!-- Footer Enviar -->
+                    <div class="p-3.5 border-t border-slate-700 bg-slate-900/60 space-y-2.5 shrink-0">
+                        <div class="flex justify-between items-center text-sm font-bold">
+                            <span class="text-slate-400">Subtotal Estimado:</span>
+                            <span class="text-emerald-400 font-mono text-base" x-text="'RD$' + orderFormSubtotal.toFixed(2)"></span>
+                        </div>
+                        <button type="button" @click="submitKitchenOrder()" :disabled="orderForm.items.length === 0"
+                                class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all text-sm">
+                            <i class="fa-solid fa-paper-plane mr-2"></i>
+                            <span x-text="editingOrderId ? 'Agregar Platos a la Orden #' + editingOrderId : 'Enviar Orden a Cocina'"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panel Cuentas Abiertas -->
+                <div x-show="desktopOrdersTab === 'active'"
+                     class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Órdenes en Curso</h3>
+                        <button type="button" @click="loadOrders()" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold"><i class="fa-solid fa-rotate mr-1"></i>Actualizar</button>
+                    </div>
+                    <template x-for="ord in ordersList" :key="ord.id">
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3.5 space-y-2.5 shadow">
+                            <div class="flex justify-between items-start gap-2">
+                                <div>
+                                    <div class="flex items-center space-x-1.5">
+                                        <span class="font-mono text-xs font-bold text-indigo-400" x-text="'#' + ord.id"></span>
+                                        <span class="text-sm font-bold text-white" x-text="ord.table_or_customer"></span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 uppercase" x-text="ord.order_type + ' · ' + (ord.created_at || '').slice(11, 16) + ' (' + getOrderElapsedMinutes(ord.created_at) + ' min)'"></p>
+                                </div>
+                                <span :class="{
+                                        'bg-amber-500/20 text-amber-300 border-amber-500/40': ord.status === 'pending',
+                                        'bg-sky-500/20 text-sky-300 border-sky-500/40': ord.status === 'preparing',
+                                        'bg-emerald-500/20 text-emerald-300 border-emerald-500/40': ord.status === 'ready'
+                                      }"
+                                      class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase"
+                                      x-text="ord.status === 'pending' ? 'Pendiente' : (ord.status === 'preparing' ? 'Preparando' : 'Lista')">
+                                </span>
+                            </div>
+                            <ul class="text-xs text-slate-300 space-y-1 border-t border-slate-800 pt-2">
+                                <template x-for="it in ord.items" :key="it.id">
+                                    <li class="flex justify-between">
+                                        <span>
+                                            <span class="font-bold text-white" x-text="parseFloat(it.quantity) + 'x'"></span>
+                                            <span x-text="it.product_name"></span>
+                                            <span x-show="it.item_notes" class="text-[11px] text-amber-300 italic" x-text="' (' + it.item_notes + ')'"></span>
+                                        </span>
+                                        <span class="font-mono text-slate-400" x-text="'RD$' + (it.quantity * it.unit_price).toFixed(0)"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                            <p x-show="ord.notes" class="text-[11px] text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-lg" x-text="'Nota: ' + ord.notes"></p>
+                            <div class="flex flex-wrap justify-between items-center gap-1.5 pt-1 border-t border-slate-800">
+                                <span class="text-xs font-bold text-emerald-400 font-mono"
+                                      x-text="'Sub: RD$' + (ord.items || []).reduce((s, it) => s + (it.quantity * it.unit_price), 0).toFixed(2)"></span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" @click="startAddingToOrder(ord)" class="text-[11px] bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white px-2.5 py-1 rounded-lg font-semibold transition-colors">
+                                        <i class="fa-solid fa-plus mr-1"></i>Agregar
+                                    </button>
+                                    <button type="button" @click="printOrderSlip(ord)" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg transition-colors" title="Imprimir Pre-cuenta / Comanda">
+                                        <i class="fa-solid fa-print"></i>
+                                    </button>
+                                    <button x-show="ord.status === 'pending'" type="button" @click="cancelOrder(ord.id)" class="text-[11px] bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white px-2.5 py-1 rounded-lg transition-colors">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                    <button x-show="isTabAllowed('pos')" type="button" @click="sendOrderToPos(ord)" class="text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1 rounded-lg transition-colors">
+                                        <i class="fa-solid fa-cash-register mr-1"></i>Cobrar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="ordersList.length === 0" class="text-center text-xs text-slate-500 py-8">No hay cuentas abiertas en este momento.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ==================== MÓDULO EXTRA 2: COCINA (KDS) ==================== -->
+    <main x-show="currentUser && activeTab === 'kitchen'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50 space-y-5">
+        <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-fire-burner text-amber-400"></i>
+                    <span>Pantalla de Cocina (KDS)</span>
+                </h2>
+                <p class="text-xs text-slate-400">Actualización automática cada 8s con alerta sonora y control de tiempos de espera.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Filtro por Tipo -->
+                <div class="flex bg-slate-800 border border-slate-700 rounded-xl p-1 text-xs">
+                    <button @click="kitchenTypeFilter = 'all'" :class="kitchenTypeFilter === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-400'" class="px-3 py-1 rounded-lg font-semibold">Todas</button>
+                    <button @click="kitchenTypeFilter = 'mesa'" :class="kitchenTypeFilter === 'mesa' ? 'bg-indigo-600 text-white' : 'text-slate-400'" class="px-3 py-1 rounded-lg font-semibold">Mesas</button>
+                    <button @click="kitchenTypeFilter = 'llevar'" :class="kitchenTypeFilter === 'llevar' ? 'bg-indigo-600 text-white' : 'text-slate-400'" class="px-3 py-1 rounded-lg font-semibold">Llevar</button>
+                    <button @click="kitchenTypeFilter = 'delivery'" :class="kitchenTypeFilter === 'delivery' ? 'bg-indigo-600 text-white' : 'text-slate-400'" class="px-3 py-1 rounded-lg font-semibold">Delivery</button>
+                </div>
+                <button type="button" @click="kitchenSoundEnabled = !kitchenSoundEnabled"
+                        :class="kitchenSoundEnabled ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-400 border-slate-700'"
+                        class="border text-xs font-semibold px-3 py-2 rounded-xl flex items-center space-x-1.5">
+                    <i :class="kitchenSoundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark'"></i>
+                    <span x-text="kitchenSoundEnabled ? 'Sonido ON' : 'Silencio'"></span>
+                </button>
+                <button type="button" @click="loadOrders()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center space-x-2">
+                    <i class="fa-solid fa-rotate"></i><span>Actualizar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabs en Móvil/Tablet para Cocina -->
+        <div class="lg:hidden grid grid-cols-3 gap-2 bg-slate-800 p-1.5 rounded-2xl border border-slate-700 text-xs">
+            <button @click="mobileKitchenTab = 'pending'" :class="mobileKitchenTab === 'pending' ? 'bg-amber-600 text-white' : 'text-slate-400'" class="py-2 rounded-xl font-bold">
+                Pendientes (<span x-text="filteredKitchenOrders('pending').length"></span>)
+            </button>
+            <button @click="mobileKitchenTab = 'preparing'" :class="mobileKitchenTab === 'preparing' ? 'bg-sky-600 text-white' : 'text-slate-400'" class="py-2 rounded-xl font-bold">
+                Preparando (<span x-text="filteredKitchenOrders('preparing').length"></span>)
+            </button>
+            <button @click="mobileKitchenTab = 'ready'" :class="mobileKitchenTab === 'ready' ? 'bg-emerald-600 text-white' : 'text-slate-400'" class="py-2 rounded-xl font-bold">
+                Listas (<span x-text="filteredKitchenOrders('ready').length"></span>)
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1">
+            <!-- Columna 1: Pendientes -->
+            <div :class="mobileKitchenTab === 'pending' ? 'flex' : 'hidden lg:flex'" class="bg-slate-800/70 border border-amber-500/30 rounded-2xl p-4 flex-col space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                    <h3 class="font-bold text-sm text-amber-400 uppercase tracking-wider"><i class="fa-solid fa-clock mr-1.5"></i>Pendientes</h3>
+                    <span class="bg-amber-500/20 text-amber-300 text-xs font-bold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('pending').length"></span>
+                </div>
+                <template x-for="ord in filteredKitchenOrders('pending')" :key="'k-pend-' + ord.id">
+                    <div class="bg-slate-900 border-2 rounded-2xl p-4 space-y-3 shadow-lg"
+                         :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'border-rose-500/70' : (getOrderElapsedMinutes(ord.created_at) >= 10 ? 'border-amber-500/60' : 'border-slate-700')">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="text-xs font-bold text-amber-400 font-mono uppercase" x-text="'Orden #' + ord.id + ' · ' + ord.order_type"></span>
+                                <h4 class="text-lg font-extrabold text-white" x-text="ord.table_or_customer"></h4>
+                                <p class="text-[11px] text-slate-400" x-text="'Tomada por: ' + (ord.waiter_name || 'Salón')"></p>
+                            </div>
+                            <span :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'bg-rose-500 text-white animate-pulse' : (getOrderElapsedMinutes(ord.created_at) >= 10 ? 'bg-amber-500/25 text-amber-300' : 'bg-emerald-500/20 text-emerald-300')"
+                                  class="px-2.5 py-1 rounded-xl text-xs font-bold font-mono whitespace-nowrap"
+                                  x-text="getOrderElapsedMinutes(ord.created_at) + ' min'"></span>
+                        </div>
+                        <ul class="space-y-2 border-t border-slate-800 pt-2.5">
+                            <template x-for="it in ord.items" :key="it.id">
+                                <li class="text-slate-100 flex items-start gap-2">
+                                    <span class="bg-amber-500/20 text-amber-300 font-extrabold font-mono px-2 py-0.5 rounded-lg text-sm" x-text="parseFloat(it.quantity) + 'x'"></span>
+                                    <div class="flex-1">
+                                        <span class="font-bold text-base leading-tight" x-text="it.product_name"></span>
+                                        <div x-show="it.item_notes" class="text-xs text-amber-300 font-semibold mt-0.5" x-text="'↳ ' + it.item_notes"></div>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                        <p x-show="ord.notes" class="text-xs text-amber-200 bg-amber-500/15 border border-amber-500/30 p-2.5 rounded-xl font-semibold" x-text="'Nota: ' + ord.notes"></p>
+                        <button type="button" @click="updateOrderStatus(ord.id, 'preparing')"
+                                class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-xl text-sm transition-all shadow">
+                            <i class="fa-solid fa-fire mr-1.5"></i>Empezar a Preparar
+                        </button>
+                    </div>
+                </template>
+                <div x-show="filteredKitchenOrders('pending').length === 0" class="text-center text-xs text-slate-500 py-8">Sin órdenes pendientes</div>
+            </div>
+
+            <!-- Columna 2: Preparando -->
+            <div :class="mobileKitchenTab === 'preparing' ? 'flex' : 'hidden lg:flex'" class="bg-slate-800/70 border border-sky-500/30 rounded-2xl p-4 flex-col space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                    <h3 class="font-bold text-sm text-sky-400 uppercase tracking-wider"><i class="fa-solid fa-utensils mr-1.5"></i>Preparando</h3>
+                    <span class="bg-sky-500/20 text-sky-300 text-xs font-bold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('preparing').length"></span>
+                </div>
+                <template x-for="ord in filteredKitchenOrders('preparing')" :key="'k-prep-' + ord.id">
+                    <div class="bg-slate-900 border-2 rounded-2xl p-4 space-y-3 shadow-lg"
+                         :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'border-rose-500/70' : 'border-sky-500/40'">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="text-xs font-bold text-sky-400 font-mono uppercase" x-text="'Orden #' + ord.id + ' · ' + ord.order_type"></span>
+                                <h4 class="text-lg font-extrabold text-white" x-text="ord.table_or_customer"></h4>
+                                <p class="text-[11px] text-slate-400" x-text="'Tomada por: ' + (ord.waiter_name || 'Salón')"></p>
+                            </div>
+                            <span :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'bg-rose-500 text-white animate-pulse' : 'bg-sky-500/20 text-sky-300'"
+                                  class="px-2.5 py-1 rounded-xl text-xs font-bold font-mono whitespace-nowrap"
+                                  x-text="getOrderElapsedMinutes(ord.created_at) + ' min'"></span>
+                        </div>
+                        <ul class="space-y-2 border-t border-slate-800 pt-2.5">
+                            <template x-for="it in ord.items" :key="it.id">
+                                <li class="text-slate-100 flex items-start gap-2">
+                                    <span class="bg-sky-500/20 text-sky-300 font-extrabold font-mono px-2 py-0.5 rounded-lg text-sm" x-text="parseFloat(it.quantity) + 'x'"></span>
+                                    <div class="flex-1">
+                                        <span class="font-bold text-base leading-tight" x-text="it.product_name"></span>
+                                        <div x-show="it.item_notes" class="text-xs text-amber-300 font-semibold mt-0.5" x-text="'↳ ' + it.item_notes"></div>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                        <p x-show="ord.notes" class="text-xs text-amber-200 bg-amber-500/15 border border-amber-500/30 p-2.5 rounded-xl font-semibold" x-text="'Nota: ' + ord.notes"></p>
+                        <button type="button" @click="updateOrderStatus(ord.id, 'ready')"
+                                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition-all shadow">
+                            <i class="fa-solid fa-check-double mr-1.5"></i>Marcar como Lista
+                        </button>
+                    </div>
+                </template>
+                <div x-show="filteredKitchenOrders('preparing').length === 0" class="text-center text-xs text-slate-500 py-8">Nada en preparación</div>
+            </div>
+
+            <!-- Columna 3: Listas -->
+            <div :class="mobileKitchenTab === 'ready' ? 'flex' : 'hidden lg:flex'" class="bg-slate-800/70 border border-emerald-500/30 rounded-2xl p-4 flex-col space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                    <h3 class="font-bold text-sm text-emerald-400 uppercase tracking-wider"><i class="fa-solid fa-bell mr-1.5"></i>Listas para Entregar</h3>
+                    <span class="bg-emerald-500/20 text-emerald-300 text-xs font-bold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('ready').length"></span>
+                </div>
+                <template x-for="ord in filteredKitchenOrders('ready')" :key="'k-ready-' + ord.id">
+                    <div class="bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-4 space-y-3 shadow-lg">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="text-xs font-bold text-emerald-400 font-mono uppercase" x-text="'Orden #' + ord.id + ' · ' + ord.order_type"></span>
+                                <h4 class="text-lg font-extrabold text-white" x-text="ord.table_or_customer"></h4>
+                                <p class="text-[11px] text-slate-400" x-text="'Tomada por: ' + (ord.waiter_name || 'Salón')"></p>
+                            </div>
+                            <span class="bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-xl text-xs font-bold">LISTA</span>
+                        </div>
+                        <ul class="space-y-1.5 border-t border-slate-800 pt-2 text-sm text-slate-200">
+                            <template x-for="it in ord.items" :key="it.id">
+                                <li><span class="font-bold text-emerald-400 font-mono mr-1.5" x-text="parseFloat(it.quantity) + 'x'"></span><span class="font-semibold" x-text="it.product_name"></span></li>
+                            </template>
+                        </ul>
+                        <button x-show="isTabAllowed('pos')" type="button" @click="sendOrderToPos(ord)"
+                                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition-all">
+                            <i class="fa-solid fa-cash-register mr-1.5"></i>Pasar a Cobrar en POS
+                        </button>
+                    </div>
+                </template>
+                <div x-show="filteredKitchenOrders('ready').length === 0" class="text-center text-xs text-slate-500 py-8">Sin órdenes listas pendientes de entrega</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MÓDULO 2: INVENTARIO ==================== -->
+    <main x-show="currentUser && activeTab === 'inventory'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-boxes-stacked text-indigo-400"></i>
+                    <span>Gestión de Inventario, Productos y Lotes (FEFO)</span>
+                </h2>
+                <p class="text-xs text-slate-400">Control de stock, precios, códigos de barras y caducidades.</p>
+            </div>
+            <button @click="openProductModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2">
+                <i class="fa-solid fa-plus"></i><span>Nuevo Producto</span>
+            </button>
+        </div>
+
+        <!-- Filtros de Inventario (Búsqueda por texto y Categoría) -->
+        <div class="mb-4 flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" x-model="inventorySearchQuery" placeholder="Filtrar por nombre, código de barras o tipo..."
+                       class="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500 text-white placeholder-slate-400">
+            </div>
+            <select x-model="inventoryCategoryFilter" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 text-slate-200 font-semibold">
+                <option value="all">Todas las Categorías</option>
+                <template x-for="cat in categories" :key="cat">
+                    <option :value="cat" x-text="cat"></option>
+                </template>
+            </select>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-800/90 border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase">
+                            <th class="p-4">Código / Barras</th>
+                            <th class="p-4">Producto</th>
+                            <th class="p-4">Tipo</th>
+                            <th class="p-4">Categoría</th>
+                            <th class="p-4">Costo</th>
+                            <th class="p-4">Precio Venta</th>
+                            <th class="p-4">ITBIS</th>
+                            <th class="p-4">Stock</th>
+                            <th class="p-4 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/60 text-sm">
+                        <template x-for="p in filteredInventoryProducts" :key="p.id">
+                            <tr class="hover:bg-slate-700/30 transition-colors">
+                                <td class="p-4 font-mono text-xs text-slate-300" x-text="p.barcode"></td>
+                                <td class="p-4 font-medium text-white" x-text="p.name"></td>
+                                <td class="p-4">
+                                    <span :class="p.product_type === 'prepared' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30'" class="px-2 py-0.5 rounded text-[10px] font-bold border" x-text="p.product_type === 'prepared' ? 'Plato / Pizza' : 'Estándar'"></span>
+                                </td>
+                                <td class="p-4 text-slate-300" x-text="p.category_name || 'Sin Categoría'"></td>
+                                <td class="p-4 text-slate-400" x-text="'RD$' + parseFloat(p.cost_price).toFixed(2)"></td>
+                                <td class="p-4 font-semibold text-emerald-400" x-text="'RD$' + parseFloat(p.sale_price).toFixed(2)"></td>
+                                <td class="p-4">
+                                    <span :class="parseFloat(p.tax_rate ?? 18) === 0 ? 'bg-slate-700 text-slate-300 border-slate-600' : 'bg-sky-500/15 text-sky-300 border-sky-500/30'"
+                                          class="px-2 py-0.5 rounded text-[10px] font-bold border"
+                                          x-text="parseFloat(p.tax_rate ?? 18) === 0 ? 'Exento (0%)' : parseFloat(p.tax_rate ?? 18) + '%'"></span>
+                                </td>
+                                <td class="p-4">
+                                    <span x-show="p.product_type === 'prepared'" class="bg-indigo-500/20 text-indigo-300 border-indigo-500/30 px-2.5 py-1 rounded-full text-xs font-bold border">Menú Libre</span>
+                                    <span x-show="p.product_type !== 'prepared'" :class="p.stock > p.min_stock ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'" class="px-2.5 py-1 rounded-full text-xs font-bold border" x-text="p.stock + ' ' + (p.sale_unit || '')"></span>
+                                </td>
+                                <td class="p-4 text-center space-x-2">
+                                    <button @click="editProduct(p)" class="bg-slate-700 hover:bg-indigo-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Editar">
+                                        <i class="fa-solid fa-pen text-xs"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MÓDULO 3: CLIENTES (RNC) ==================== -->
+    <main x-show="currentUser && activeTab === 'customers'" class="flex-1 flex flex-col p-6 overflow-y-auto bg-slate-900/50">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-users text-indigo-400"></i>
+                    <span>Directorio de Clientes (RNC / Cédula)</span>
+                </h2>
+                <p class="text-xs text-slate-400">Receptores fiscales para comprobantes de crédito fiscal o consumo.</p>
+            </div>
+            <button @click="openQuickCustomerModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2">
+                <i class="fa-solid fa-user-plus"></i><span>Nuevo Cliente</span>
+            </button>
+        </div>
+
+        <!-- Filtros de Clientes (Búsqueda por nombre/RNC y Tipo) -->
+        <div class="mb-4 flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" x-model="customerSearchQuery" placeholder="Filtrar por Razón Social, RNC o Cédula, teléfono..."
+                       class="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500 text-white placeholder-slate-400">
+            </div>
+            <select x-model="customerTypeFilter" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 text-slate-200 font-semibold">
+                <option value="all">Todos los Tipos</option>
+                <option value="rnc">RNC (Crédito Fiscal)</option>
+                <option value="cedula">Cédula (Consumo)</option>
+                <option value="extranjero">Extranjero</option>
+            </select>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-800/90 border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase">
+                            <th class="p-4">Razón Social</th>
+                            <th class="p-4">RNC / Cédula</th>
+                            <th class="p-4">Tipo</th>
+                            <th class="p-4">Límite Crédito</th>
+                            <th class="p-4">Balance Pendiente</th>
+                            <th class="p-4 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/60 text-sm">
+                        <template x-for="c in filteredCustomers" :key="c.id">
+                            <tr class="hover:bg-slate-700/30 transition-colors">
+                                <td class="p-4 font-medium text-white" x-text="c.business_name"></td>
+                                <td class="p-4 font-mono text-slate-300" x-text="c.rnc_cedula"></td>
+                                <td class="p-4 uppercase text-xs text-indigo-400 font-bold" x-text="c.type"></td>
+                                <td class="p-4 text-slate-300" x-text="'RD$' + parseFloat(c.credit_limit || 0).toFixed(2)"></td>
+                                <td class="p-4 font-bold text-rose-400" x-text="'RD$' + parseFloat(c.current_balance || 0).toFixed(2)"></td>
+                                <td class="p-4 text-center space-x-2">
+                                    <button @click="editCustomer(c)" class="bg-slate-700 hover:bg-indigo-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Editar">
+                                        <i class="fa-solid fa-pen text-xs"></i>
+                                    </button>
+                                    <button @click="confirmDeleteCustomer(c)" class="bg-slate-700 hover:bg-rose-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Eliminar">
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Confirmación Eliminar Cliente -->
+    <div x-show="customerDeleteModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-4">
+                <div class="w-14 h-14 bg-rose-500/20 text-rose-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-rose-500/30">
+                    <i class="fa-solid fa-user-xmark text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">¿Eliminar Cliente?</h3>
+                <p class="text-xs text-slate-400 mt-1">
+                    Vas a eliminar a <b class="text-white" x-text="customerToDelete?.business_name"></b> (<span x-text="customerToDelete?.rnc_cedula"></span>).
+                </p>
+            </div>
+
+            <!-- Error amigable si el cliente tiene ventas asociadas -->
+            <div x-show="customerDeleteError" class="bg-rose-500/20 text-rose-300 border border-rose-500/30 p-3 rounded-xl text-xs space-y-1 mb-4">
+                <div class="font-bold flex items-center"><i class="fa-solid fa-circle-exclamation mr-1.5"></i> No se puede eliminar</div>
+                <p x-text="customerDeleteError"></p>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button type="button" @click="customerDeleteModalOpen = false" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
+                    Cancelar
+                </button>
+                <button type="button" @click="executeDeleteCustomer()" x-show="!customerDeleteError" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-semibold py-3 rounded-xl transition-colors text-sm shadow-lg shadow-rose-600/30">
+                    Sí, Eliminar
+                </button>
+                <button type="button" @click="customerDeleteModalOpen = false" x-show="customerDeleteError" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors text-sm shadow-lg">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MÓDULO 4: REPORTES & e-CF ==================== -->
+    <main x-show="currentUser && activeTab === 'reports'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-chart-line text-indigo-400"></i>
+                    <span>Historial de Ventas y Comprobantes e-CF (DGII)</span>
+                </h2>
+                <p class="text-xs text-slate-400">Consulta de e-NCF, códigos QR, sincronización DGII y emisión de Notas de Crédito (34).</p>
+            </div>
+            <button x-show="business.dgii_enabled == 1" @click="syncDgiiQueue()" :disabled="syncingDgii"
+                    class="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow transition-all flex items-center space-x-2 self-start sm:self-auto">
+                <i :class="syncingDgii ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                <span x-text="syncingDgii ? 'Sincronizando...' : 'Sincronizar Cola DGII'"></span>
+                <span x-show="pendingQueueCount > 0" class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full text-[10px] font-bold" x-text="pendingQueueCount"></span>
+            </button>
+        </div>
+
+        <!-- Filtros de Ventas (Texto, Método de Pago, Fechas y Cantidad) -->
+        <div class="mb-3 flex flex-col lg:flex-row flex-wrap items-stretch lg:items-end gap-2.5 bg-slate-800/80 border border-slate-700 p-3 rounded-2xl">
+            <div class="relative flex-1 min-w-[200px]">
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Buscar</label>
+                <span class="absolute bottom-2 left-0 flex items-center pl-3 text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" x-model="salesSearchQuery" placeholder="ID (#13), e-NCF, cliente o estado..."
+                       class="w-full pl-9 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500 text-white placeholder-slate-400">
+            </div>
+            <div>
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Pago</label>
+                <select x-model="salesPaymentFilter" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500 text-slate-200 font-semibold">
+                    <option value="all">Todas</option>
+                    <option value="cash">Efectivo</option>
+                    <option value="card">Tarjeta</option>
+                    <option value="transfer">Transferencia</option>
+                    <option value="credit">Crédito</option>
+                    <option value="mixed">Mixto</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Desde</label>
+                <input type="date" x-model="reportFilters.date_from" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Hasta</label>
+                <input type="date" x-model="reportFilters.date_to" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div x-show="!reportFilters.date_from && !reportFilters.date_to">
+                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Mostrar</label>
+                <select x-model.number="reportFilters.limit" @change="loadReports()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <option value="15">Últimas 15</option>
+                    <option value="25">Últimas 25</option>
+                    <option value="50">Últimas 50</option>
+                    <option value="100">Últimas 100</option>
+                </select>
+            </div>
+            <button @click="loadReports()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-all">
+                <i class="fa-solid fa-filter mr-1"></i>Filtrar
+            </button>
+            <button x-show="reportFilters.date_from || reportFilters.date_to || salesSearchQuery || salesPaymentFilter !== 'all'"
+                    @click="salesSearchQuery = ''; salesPaymentFilter = 'all'; reportFilters = { date_from: '', date_to: '', limit: 15 }; loadReports()"
+                    class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
+                Limpiar
+            </button>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center text-xs text-slate-400 mb-3">
+            <span>Mostrando <strong class="text-white" x-text="filteredSalesHistory.length"></strong> factura(s)</span>
+            <span>Total mostrado: <strong class="text-emerald-400 font-mono" x-text="'RD$' + filteredSalesHistory.filter(s => s.status !== 'cancelled' && s.ecf_type !== '34').reduce((sum, s) => sum + parseFloat(s.total || 0), 0).toFixed(2)"></strong></span>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-800/90 border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase">
+                            <th class="p-4">ID Venta</th>
+                            <th class="p-4">Fecha</th>
+                            <th class="p-4">Tipo e-CF</th>
+                            <th class="p-4">Total</th>
+                            <th class="p-4">Método Pago</th>
+                            <th class="p-4">Estado DGII</th>
+                            <th class="p-4">e-NCF / TrackId</th>
+                            <th class="p-4 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/60 text-sm">
+                        <template x-for="sale in filteredSalesHistory" :key="sale.id">
+                            <tr class="hover:bg-slate-700/30 transition-colors" :class="sale.status === 'cancelled' ? 'opacity-60' : ''">
+                                <td class="p-4 font-mono font-bold text-indigo-400">
+                                    <span x-text="'#' + sale.id"></span>
+                                    <span x-show="sale.status === 'cancelled'" class="block text-[10px] text-rose-400 uppercase">Anulada</span>
+                                </td>
+                                <td class="p-4 text-xs text-slate-300 whitespace-nowrap" x-text="sale.created_at"></td>
+                                <td class="p-4 font-bold text-slate-300">
+                                    <div x-text="({ '31': '31 - Crédito Fiscal', '32': '32 - Consumo', '33': '33 - Nota de Débito', '34': '34 - Nota de Crédito', '44': '44 - Regímenes Especiales', '45': '45 - Gubernamental' }[sale.ecf_type] || 'Ticket Comercial') + (sale.ecf_ncf ? ' (' + sale.ecf_ncf + ')' : '')"></div>
+                                    <div x-show="sale.reference_ncf" class="text-[10px] text-amber-400 font-normal" x-text="'Ref: ' + sale.reference_ncf"></div>
+                                </td>
+                                <td class="p-4 font-bold text-emerald-400" x-text="'RD$' + parseFloat(sale.total).toFixed(2)"></td>
+                                <td class="p-4 uppercase text-xs text-slate-300" x-text="sale.payment_method"></td>
+                                <td class="p-4">
+                                    <span :class="{
+                                            'bg-emerald-500/20 text-emerald-300 border-emerald-500/30': sale.ecf_status === 'approved',
+                                            'bg-rose-500/20 text-rose-300 border-rose-500/30': sale.ecf_status === 'rejected' || sale.queue_status === 'failed',
+                                            'bg-amber-500/20 text-amber-400 border-amber-500/30': sale.ecf_status !== 'approved' && sale.ecf_status !== 'rejected' && sale.queue_status !== 'failed'
+                                          }"
+                                          class="px-2.5 py-1 rounded-full text-xs font-bold border"
+                                          :title="sale.queue_error || ''"
+                                          x-text="sale.queue_status === 'failed' ? 'error_envio' : sale.ecf_status"></span>
+                                </td>
+                                <td class="p-4 font-mono text-[10px] text-slate-400 truncate max-w-xs">
+                                    <div x-text="sale.ecf_cufe || 'No Aplica'"></div>
+                                    <div x-show="sale.track_id" class="text-indigo-400" x-text="sale.track_id"></div>
+                                </td>
+                                <td class="p-4 text-center space-x-1.5 whitespace-nowrap">
+                                    <button @click="window.open('ticket.php?id=' + sale.id, '_blank')" class="bg-slate-700 hover:bg-indigo-600 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl text-xs transition-all">
+                                        <i class="fa-solid fa-print mr-1"></i> Ticket
+                                    </button>
+                                    <button x-show="sale.status === 'completed' && sale.ecf_type !== '34'" @click="issueCreditNote(sale)"
+                                            class="bg-slate-700 hover:bg-rose-600 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-xl text-xs transition-all"
+                                            title="Anular / Emitir Nota de Crédito (34)">
+                                        <i class="fa-solid fa-rotate-left mr-1"></i> NC 34
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                        <tr x-show="filteredSalesHistory.length === 0">
+                            <td colspan="8" class="p-8 text-center text-slate-400 text-sm">No se encontraron ventas con los filtros seleccionados.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MÓDULO 5: CAJA & TURNOS ==================== -->
+    <main x-show="currentUser && activeTab === 'cash'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-vault text-indigo-400"></i>
+                    <span>Control de Caja, Movimientos y Arqueo</span>
+                </h2>
+                <p class="text-xs text-slate-400">Apertura, entradas/retiros de caja chica, arqueo por denominación y cierre de turno.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button x-show="cashStatus.status === 'open'" @click="openCashMovementModal('in')" class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+                    <i class="fa-solid fa-circle-plus mr-1"></i>Ingreso Efectivo
+                </button>
+                <button x-show="cashStatus.status === 'open'" @click="openCashMovementModal('out')" class="bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+                    <i class="fa-solid fa-circle-minus mr-1"></i>Retiro / Gasto
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Resumen Estado Gaveta -->
+            <div class="lg:col-span-4 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-white">Estado del Turno</h3>
+                        <span :class="cashStatus.status === 'open' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'"
+                              class="px-3 py-1 rounded-full text-xs font-bold border"
+                              x-text="cashStatus.status === 'open' ? 'CAJA ABIERTA' : 'CAJA CERRADA'"></span>
+                    </div>
+                    <template x-if="cashStatus.status === 'open'">
+                        <div class="space-y-2 text-xs sm:text-sm text-slate-300">
+                            <div class="flex justify-between"><span>Fondo Apertura:</span><span class="font-bold font-mono text-white" x-text="'RD$' + parseFloat(cashStatus.opening_amount || 0).toFixed(2)"></span></div>
+                            <div class="flex justify-between"><span>Ventas Efectivo:</span><span class="font-bold font-mono text-emerald-400" x-text="'+ RD$' + parseFloat(cashStatus.sales_summary?.cash_total || 0).toFixed(2)"></span></div>
+                            <div class="flex justify-between"><span>Ingresos Caja Chica:</span><span class="font-bold font-mono text-sky-400" x-text="'+ RD$' + parseFloat(cashStatus.cash_in_total || 0).toFixed(2)"></span></div>
+                            <div class="flex justify-between"><span>Retiros / Gastos:</span><span class="font-bold font-mono text-rose-400" x-text="'- RD$' + parseFloat(cashStatus.cash_out_total || 0).toFixed(2)"></span></div>
+                            <div class="flex justify-between border-t border-slate-700 pt-2.5 font-bold text-base text-white">
+                                <span>Efectivo Esperado:</span>
+                                <span class="text-emerald-400 font-mono" x-text="'RD$' + parseFloat(cashStatus.expected_cash || 0).toFixed(2)"></span>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="cashStatus.status !== 'open'">
+                        <p class="text-xs text-slate-400">No hay un turno abierto. Abre la caja indicando el fondo inicial en gaveta.</p>
+                    </template>
+                </div>
+                <div>
+                    <template x-if="cashStatus.status !== 'open'">
+                        <button @click="openCashModal()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all text-sm">
+                            <i class="fa-solid fa-lock-open mr-2"></i> Abrir Caja
+                        </button>
+                    </template>
+                    <template x-if="cashStatus.status === 'open'">
+                        <button @click="closeCashModal()" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all text-sm">
+                            <i class="fa-solid fa-lock mr-2"></i> Cerrar Caja & Arqueo
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Desglose Completo 4 Métodos + Total Turno -->
+            <div class="lg:col-span-8 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <h3 class="font-bold text-white">Desglose de Ventas (Turno Actual)</h3>
+                    <span class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-3 py-1 rounded-full font-bold"
+                          x-text="(cashStatus.sales_summary?.total_transactions || 0) + ' transacción(es)'"></span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                        <p class="text-xs text-slate-400 font-semibold"><i class="fa-solid fa-money-bill-wave text-emerald-400 mr-1"></i> Efectivo</p>
+                        <h4 class="text-lg font-bold text-emerald-400 font-mono mt-1" x-text="'RD$' + parseFloat(cashStatus.sales_summary?.cash_total || 0).toFixed(2)"></h4>
+                    </div>
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                        <p class="text-xs text-slate-400 font-semibold"><i class="fa-solid fa-credit-card text-indigo-400 mr-1"></i> Tarjeta</p>
+                        <h4 class="text-lg font-bold text-indigo-400 font-mono mt-1" x-text="'RD$' + parseFloat(cashStatus.sales_summary?.card_total || 0).toFixed(2)"></h4>
+                    </div>
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                        <p class="text-xs text-slate-400 font-semibold"><i class="fa-solid fa-mobile-screen text-sky-400 mr-1"></i> Transferencia</p>
+                        <h4 class="text-lg font-bold text-sky-400 font-mono mt-1" x-text="'RD$' + parseFloat(cashStatus.sales_summary?.transfer_total || 0).toFixed(2)"></h4>
+                    </div>
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                        <p class="text-xs text-slate-400 font-semibold"><i class="fa-solid fa-file-invoice text-amber-400 mr-1"></i> Crédito</p>
+                        <h4 class="text-lg font-bold text-amber-400 font-mono mt-1" x-text="'RD$' + parseFloat(cashStatus.sales_summary?.credit_total || 0).toFixed(2)"></h4>
+                    </div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 flex justify-between items-center">
+                    <span class="text-xs uppercase font-bold text-slate-400">Total Vendido en el Turno</span>
+                    <span class="text-xl font-extrabold text-white font-mono"
+                          x-text="'RD$' + (parseFloat(cashStatus.sales_summary?.cash_total || 0) + parseFloat(cashStatus.sales_summary?.card_total || 0) + parseFloat(cashStatus.sales_summary?.transfer_total || 0) + parseFloat(cashStatus.sales_summary?.credit_total || 0)).toFixed(2)"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Movimientos de Caja Chica del Turno -->
+        <div x-show="cashStatus.status === 'open' && (cashStatus.movements || []).length > 0" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+            <h3 class="font-bold text-white mb-3 text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-arrows-rotate text-amber-400"></i>
+                <span>Movimientos de Efectivo (Turno Actual)</span>
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900 text-slate-400 uppercase">
+                            <th class="p-3">Hora</th>
+                            <th class="p-3">Tipo</th>
+                            <th class="p-3">Motivo</th>
+                            <th class="p-3">Usuario</th>
+                            <th class="p-3 text-right">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/60">
+                        <template x-for="mv in (cashStatus.movements || [])" :key="mv.id">
+                            <tr>
+                                <td class="p-3 text-slate-400 font-mono" x-text="mv.created_at"></td>
+                                <td class="p-3">
+                                    <span :class="mv.type === 'in' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
+                                          class="px-2 py-0.5 rounded-full font-bold uppercase text-[10px]"
+                                          x-text="mv.type === 'in' ? 'Ingreso' : 'Retiro'"></span>
+                                </td>
+                                <td class="p-3 text-white" x-text="mv.reason"></td>
+                                <td class="p-3 text-slate-400" x-text="mv.user_name || '-'"></td>
+                                <td class="p-3 text-right font-mono font-bold" :class="mv.type === 'in' ? 'text-emerald-400' : 'text-rose-400'"
+                                    x-text="(mv.type === 'in' ? '+ ' : '- ') + 'RD$' + parseFloat(mv.amount).toFixed(2)"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tabla Historial de Cierres de Caja (Últimos 10) -->
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+            <h3 class="font-bold text-white mb-4 flex items-center space-x-2">
+                <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i>
+                <span>Historial de Cierres y Arqueos de Caja (Últimos 10 Turnos)</span>
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900 text-slate-400 font-semibold uppercase">
+                            <th class="p-3">Turno ID</th>
+                            <th class="p-3">Apertura</th>
+                            <th class="p-3">Cierre</th>
+                            <th class="p-3">Fondo Inicial</th>
+                            <th class="p-3">Ventas Efectivo</th>
+                            <th class="p-3">Efectivo Esperado</th>
+                            <th class="p-3">Efectivo Contado</th>
+                            <th class="p-3">Diferencia</th>
+                            <th class="p-3 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/60">
+                        <template x-for="item in cashHistory" :key="item.id">
+                            <tr class="hover:bg-slate-700/20 transition-colors">
+                                <td class="p-3 font-mono font-bold text-indigo-400" x-text="'Turno #' + item.id"></td>
+                                <td class="p-3 text-slate-300" x-text="item.opened_at"></td>
+                                <td class="p-3 text-slate-300" x-text="item.closed_at"></td>
+                                <td class="p-3 text-slate-300 font-mono" x-text="'RD$' + parseFloat(item.opening_amount || 0).toFixed(2)"></td>
+                                <td class="p-3 font-semibold text-emerald-400 font-mono" x-text="'RD$' + parseFloat(item.total_sales_cash || 0).toFixed(2)"></td>
+                                <td class="p-3 text-slate-300 font-mono" x-text="'RD$' + parseFloat(item.expected_amount || 0).toFixed(2)"></td>
+                                <td class="p-3 text-white font-bold font-mono" x-text="'RD$' + parseFloat(item.closing_amount || 0).toFixed(2)"></td>
+                                <td class="p-3 font-bold font-mono" :class="(item.closing_amount - item.expected_amount) >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="((item.closing_amount - item.expected_amount) >= 0 ? '+' : '') + 'RD$' + (item.closing_amount - item.expected_amount).toFixed(2)"></td>
+                                <td class="p-3 text-center">
+                                    <button @click="reprintCashReport(item)" class="bg-slate-700 hover:bg-indigo-600 text-slate-200 hover:text-white px-3 py-1.5 rounded-xl font-semibold transition-all shadow">
+                                        <i class="fa-solid fa-print mr-1"></i> Reimprimir
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                        <tr x-show="cashHistory.length === 0">
+                            <td colspan="9" class="p-6 text-center text-slate-500">No hay cierres de caja registrados anteriormente.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MÓDULO 6: USUARIOS (SOLO ADMIN) ==================== -->
+    <main x-show="currentUser && activeTab === 'users'" class="flex-1 flex flex-col p-6 overflow-y-auto bg-slate-900/50">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-user-gear text-indigo-400"></i>
+                    <span>Gestión de Usuarios y Roles de Acceso</span>
+                </h2>
+                <p class="text-xs text-slate-400">Administra cuentas de cajeros/as, camareras, cocina, supervisores y administradores.</p>
+            </div>
+            <button @click="openUserModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2 self-start sm:self-auto">
+                <i class="fa-solid fa-user-plus"></i><span>Nuevo Usuario</span>
+            </button>
+        </div>
+
+        <!-- Barra de Filtros de Usuarios -->
+        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 mb-4 bg-slate-800/80 border border-slate-700 p-3 rounded-2xl">
+            <div class="relative flex-1 min-w-[200px]">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs text-indigo-400"></i>
+                </span>
+                <input type="text" x-model="userSearchQuery" placeholder="Buscar por nombre o correo..."
+                       class="w-full pl-9 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <select x-model="userRoleFilter" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                <option value="all">Todos los Roles</option>
+                <template x-for="r in rolesList" :key="r.id">
+                    <option :value="r.id" x-text="r.name"></option>
+                </template>
+            </select>
+            <select x-model="userStatusFilter" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                <option value="all">Todos los Estados</option>
+                <option value="active">Activos</option>
+                <option value="inactive">Inactivos</option>
+            </select>
+            <button x-show="userSearchQuery || userRoleFilter !== 'all' || userStatusFilter !== 'all'"
+                    @click="userSearchQuery = ''; userRoleFilter = 'all'; userStatusFilter = 'all'"
+                    class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
+                <i class="fa-solid fa-xmark mr-1"></i>Limpiar
+            </button>
+            <span class="text-xs text-slate-400 ml-auto" x-text="'Mostrando ' + filteredUsers.length + ' de ' + usersList.length"></span>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-800/90 border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase">
+                            <th class="p-4">ID</th>
+                            <th class="p-4">Nombre Completo</th>
+                            <th class="p-4">Correo Electrónico</th>
+                            <th class="p-4">Rol de Acceso</th>
+                            <th class="p-4">Estado</th>
+                            <th class="p-4">Fecha Registro</th>
+                            <th class="p-4 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/60 text-sm">
+                        <template x-for="u in filteredUsers" :key="u.id">
+                            <tr class="hover:bg-slate-700/30 transition-colors">
+                                <td class="p-4 font-mono text-xs text-slate-400" x-text="'#' + u.id"></td>
+                                <td class="p-4 font-bold text-white" x-text="u.name"></td>
+                                <td class="p-4 font-mono text-slate-300" x-text="u.email"></td>
+                                <td class="p-4">
+                                    <span :class="u.role_name === 'Administrador' ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'" class="px-2.5 py-1 rounded-full text-xs font-bold border" x-text="u.role_name"></span>
+                                </td>
+                                <td class="p-4">
+                                    <span :class="u.status === 'active' ? 'text-emerald-400' : 'text-rose-400'" class="font-bold text-xs uppercase" x-text="u.status === 'active' ? 'Activo' : 'Inactivo'"></span>
+                                </td>
+                                <td class="p-4 text-xs text-slate-400" x-text="u.created_at"></td>
+                                <td class="p-4 text-center space-x-2">
+                                    <button @click="editUser(u)" class="bg-slate-700 hover:bg-indigo-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Editar Usuario">
+                                        <i class="fa-solid fa-pen text-xs"></i>
+                                    </button>
+                                    <button x-show="u.id != 1" @click="deleteUser(u.id)" class="bg-slate-700 hover:bg-rose-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Eliminar Usuario">
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                        <tr x-show="filteredUsers.length === 0">
+                            <td colspan="7" class="p-8 text-center text-slate-400 text-sm">No se encontraron usuarios con los filtros aplicados.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MÓDULO 7: CONFIGURACIÓN FISCAL DGII ==================== -->
+    <main x-show="currentUser && activeTab === 'dgii_config'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-shield-halved text-indigo-400"></i>
+                    <span>Configuración Fiscal y Certificación DGII (e-CF)</span>
+                </h2>
+                <p class="text-xs text-slate-400">Prepara datos del emisor, certificado digital (.pfx/.p12), ambiente y secuencias e-NCF autorizadas.</p>
+            </div>
+            <span :class="dgiiConfig.certificate_ready ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border-amber-500/40'"
+                  class="px-3 py-1.5 rounded-xl border text-xs font-bold self-start sm:self-auto"
+                  x-text="dgiiConfig.certificate_ready ? '✅ Certificado .pfx Listo' : '⏳ Modo Pruebas / Simulación'"></span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Datos del Emisor y Ambiente -->
+            <form @submit.prevent="saveBusinessConfig()" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4 text-sm">
+                <h3 class="font-bold text-white border-b border-slate-700 pb-2 flex items-center space-x-2">
+                    <i class="fa-solid fa-building text-indigo-400"></i><span>Datos del Emisor y Ambiente</span>
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Razón Social *</label>
+                        <input type="text" x-model="dgiiConfig.business_name" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Nombre Comercial</label>
+                        <input type="text" x-model="dgiiConfig.trade_name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">RNC Emisor *</label>
+                        <input type="text" x-model="dgiiConfig.rnc" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Teléfono</label>
+                        <input type="text" x-model="dgiiConfig.phone" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Correo</label>
+                        <input type="email" x-model="dgiiConfig.email" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Dirección Fiscal</label>
+                    <input type="text" x-model="dgiiConfig.address" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Ambiente DGII</label>
+                        <select x-model="dgiiConfig.dgii_environment" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                            <option value="test">Pruebas / Certificación (CerteCF)</option>
+                            <option value="production">Producción (ECF Oficial)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Facturación Electrónica</label>
+                        <select x-model="dgiiConfig.dgii_enabled" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                            <option value="0">Desactivada (Solo Ticket Comercial)</option>
+                            <option value="1">Activada (Comprobantes e-CF)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 py-2.5 rounded-xl shadow transition-all text-xs">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i>Guardar Datos Fiscales
+                    </button>
+                </div>
+            </form>
+
+            <!-- Certificado Digital .pfx / .p12 -->
+            <form @submit.prevent="uploadDgiiCertificate()" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4 text-sm flex flex-col justify-between">
+                <div class="space-y-4">
+                    <h3 class="font-bold text-white border-b border-slate-700 pb-2 flex items-center space-x-2">
+                        <i class="fa-solid fa-key text-amber-400"></i><span>Certificado de Firma Digital (.pfx / .p12)</span>
+                    </h3>
+                    <div :class="dgiiConfig.certificate_ready ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-900/80 border-slate-700 text-slate-300'"
+                         class="p-3.5 rounded-xl border text-xs space-y-1">
+                        <p class="font-bold" x-text="dgiiConfig.certificate_ready ? 'Estado: Certificado verificado con OpenSSL' : 'Estado: Pendiente de certificado'"></p>
+                        <p class="text-[11px] opacity-80" x-text="dgiiConfig.certificate_message || 'Sube el archivo .pfx emitido por una certificadora autorizada cuando vayas a certificar.'"></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Archivo de Certificado (.pfx o .p12)</label>
+                        <input type="file" x-ref="pfxFileInput" accept=".pfx,.p12"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:text-xs file:font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Contraseña del Certificado</label>
+                        <input type="password" x-model="dgiiCertPassword" placeholder="Ingresa la clave del archivo .pfx"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                    </div>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-5 py-2.5 rounded-xl shadow transition-all text-xs">
+                        <i class="fa-solid fa-upload mr-1.5"></i>Subir y Validar Certificado
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Secuencias e-NCF Autorizadas -->
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 border-b border-slate-700 pb-3">
+                <div>
+                    <h3 class="font-bold text-white text-sm flex items-center space-x-2">
+                        <i class="fa-solid fa-list-ol text-indigo-400"></i><span>Secuencias e-NCF Autorizadas por DGII</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">Configura el último número utilizado, el máximo autorizado y la fecha de vencimiento de cada serie.</p>
+                </div>
+                <button type="button" @click="saveDgiiSequences()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl text-xs shadow transition-all self-start sm:self-auto">
+                    <i class="fa-solid fa-floppy-disk mr-1.5"></i>Guardar Secuencias
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-900/70 text-slate-400 uppercase border-b border-slate-700">
+                            <th class="p-3">Tipo e-CF</th>
+                            <th class="p-3">Prefijo</th>
+                            <th class="p-3">Último Emitido</th>
+                            <th class="p-3">Rango Máximo</th>
+                            <th class="p-3">Vencimiento</th>
+                            <th class="p-3 text-center">Activo</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/60">
+                        <template x-for="seq in dgiiSequences" :key="seq.id">
+                            <tr>
+                                <td class="p-3 font-bold text-white" x-text="seq.ecf_type"></td>
+                                <td class="p-3 font-mono text-indigo-400 font-bold" x-text="seq.prefix"></td>
+                                <td class="p-3">
+                                    <input type="number" min="0" x-model.number="seq.current_number" class="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-mono">
+                                </td>
+                                <td class="p-3">
+                                    <input type="number" min="1" x-model.number="seq.max_number" class="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-mono">
+                                </td>
+                                <td class="p-3">
+                                    <input type="date" x-model="seq.expiration_date" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                                </td>
+                                <td class="p-3 text-center">
+                                    <input type="checkbox" :checked="seq.is_active == 1" @change="seq.is_active = $event.target.checked ? 1 : 0" class="w-4 h-4 accent-indigo-600">
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Crear / Editar Usuario (CRUD) -->
+    <div x-show="userModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2" x-text="userForm.id ? 'Editar Usuario' : 'Registrar Nuevo Usuario'"></h3>
+            <p class="text-xs text-slate-400 mb-4">Configura la cuenta y el rol de acceso del usuario al sistema.</p>
+            <form @submit.prevent="saveUser()" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Nombre Completo</label>
+                    <input type="text" x-model="userForm.name" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Correo Electrónico</label>
+                    <input type="email" x-model="userForm.email" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" x-text="userForm.id ? 'Contraseña (Dejar en blanco para conservar)' : 'Contraseña'"></label>
+                    <input type="password" x-model="userForm.password" :required="!userForm.id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Rol de Acceso</label>
+                        <select x-model="userForm.role_id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                            <template x-for="r in rolesList" :key="r.id">
+                                <option :value="r.id" x-text="r.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Estado</label>
+                        <select x-model="userForm.status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                            <option value="active">Activo</option>
+                            <option value="inactive">Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
+                    <button type="button" @click="userModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-xl">Cancelar</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-xl font-semibold">Guardar Usuario</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Advertencia Cambio de Modo DGII -->
+    <div x-show="dgiiConfirmModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-4">
+                <div :class="pendingDgiiStatus == 1 ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'" class="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3 border">
+                    <i :class="pendingDgiiStatus == 1 ? 'fa-solid fa-shield-halved' : 'fa-solid fa-triangle-exclamation'" class="text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Advertencia de Modo Fiscal</h3>
+                <p class="text-xs text-slate-400 mt-1" x-text="pendingDgiiStatus == 1 ? 'Vas a activar la Facturación Electrónica DGII (e-CF).' : 'Vas a cambiar al Modo Comercial (Sin DGII / Ticket Interno).'"></p>
+            </div>
+
+            <div class="bg-slate-900/80 rounded-2xl p-4 border border-slate-700 text-xs text-slate-300 space-y-2 mb-6">
+                <template x-if="pendingDgiiStatus == 1">
+                    <p>Al activar el modo DGII, las ventas generarán comprobantes fiscales electrónicos (e-CF 31/32) con CUFE y se sincronizarán con los servidores de la DGII.</p>
+                </template>
+                <template x-if="pendingDgiiStatus == 0">
+                    <p>Al desactivar la DGII, el POS funcionará exclusivamente para <b>control interno de inventario y ventas</b> emitiendo tickets comerciales libres sin comprobante fiscal.</p>
+                </template>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="button" @click="dgiiConfirmModalOpen = false" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
+                    Cancelar
+                </button>
+                <button type="button" @click="confirmToggleDgiiMode()" :class="pendingDgiiStatus == 1 ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-amber-600 hover:bg-amber-500'" class="flex-1 text-white font-semibold py-3 rounded-xl transition-colors text-sm shadow-lg">
+                    Confirmar Cambio
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Confirmación de Cobro & Devuelta -->
+    <div x-show="checkoutConfirmModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-4">
+                <div class="w-14 h-14 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-emerald-500/30">
+                    <i class="fa-solid fa-cash-register text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Confirmar Cobro</h3>
+                <p class="text-xs text-slate-400">Verifica los datos de pago antes de procesar</p>
+            </div>
+
+            <div class="bg-slate-900/90 rounded-2xl p-4 border border-slate-700 space-y-3 mb-6">
+                <div class="flex justify-between items-center text-sm border-b border-slate-800 pb-2">
+                    <span class="text-slate-400">Total a Pagar:</span>
+                    <span class="text-xl font-bold text-emerald-400 font-mono" x-text="'RD$' + total.toFixed(2)"></span>
+                </div>
+                <div class="flex justify-between items-center text-xs text-slate-300">
+                    <span class="text-slate-400">Forma de Pago:</span>
+                    <span class="uppercase font-bold text-indigo-400" x-text="paymentMethod"></span>
+                </div>
+
+                <!-- Campo Efectivo Recibido y Cambio (Solo si es pago en efectivo) -->
+                <div x-show="paymentMethod === 'cash'" class="pt-2 space-y-3 border-t border-slate-800">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Efectivo Recibido (RD$)</label>
+                        <input type="number" step="0.01" x-model.number="cashReceived" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-white font-bold text-base focus:border-indigo-500">
+                    </div>
+                    <!-- Botones de billetes rápidos -->
+                    <div class="flex gap-2">
+                        <button type="button" @click="cashReceived = total" class="bg-slate-800 hover:bg-slate-700 text-xs px-2.5 py-1 rounded-lg border border-slate-700">Exacto</button>
+                        <button type="button" @click="cashReceived = 500" class="bg-slate-800 hover:bg-slate-700 text-xs px-2.5 py-1 rounded-lg border border-slate-700">RD$500</button>
+                        <button type="button" @click="cashReceived = 1000" class="bg-slate-800 hover:bg-slate-700 text-xs px-2.5 py-1 rounded-lg border border-slate-700">RD$1000</button>
+                        <button type="button" @click="cashReceived = 2000" class="bg-slate-800 hover:bg-slate-700 text-xs px-2.5 py-1 rounded-lg border border-slate-700">RD$2000</button>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-xl flex justify-between items-center border border-slate-700">
+                        <span class="text-xs text-slate-300 font-semibold uppercase">Devuelta / Cambio:</span>
+                        <span class="text-lg font-bold font-mono" :class="cashChange >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="'RD$' + cashChange.toFixed(2)"></span>
+                    </div>
+                </div>
+
+                <!-- Desglose Pago Mixto (Varios métodos a la vez) -->
+                <div x-show="paymentMethod === 'mixed'" class="pt-2 space-y-2.5 border-t border-slate-800">
+                    <p class="text-[11px] text-slate-400">Ingresa el monto por cada forma de pago utilizada:</p>
+                    <div class="grid grid-cols-1 gap-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-24 text-slate-300 font-semibold"><i class="fa-solid fa-money-bill-wave text-emerald-400 mr-1"></i>Efectivo</span>
+                            <input type="number" step="0.01" min="0" x-model.number="mixedPayments.cash" class="flex-1 bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-white font-mono focus:border-indigo-500">
+                            <button type="button" @click="fillRemainingMixed('cash')" class="bg-slate-800 hover:bg-indigo-600 text-indigo-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-slate-700 text-[10px] font-semibold">Restante</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-24 text-slate-300 font-semibold"><i class="fa-solid fa-credit-card text-indigo-400 mr-1"></i>Tarjeta</span>
+                            <input type="number" step="0.01" min="0" x-model.number="mixedPayments.card" class="flex-1 bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-white font-mono focus:border-indigo-500">
+                            <button type="button" @click="fillRemainingMixed('card')" class="bg-slate-800 hover:bg-indigo-600 text-indigo-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-slate-700 text-[10px] font-semibold">Restante</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-24 text-slate-300 font-semibold"><i class="fa-solid fa-mobile-screen text-sky-400 mr-1"></i>Transfer.</span>
+                            <input type="number" step="0.01" min="0" x-model.number="mixedPayments.transfer" class="flex-1 bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-white font-mono focus:border-indigo-500">
+                            <button type="button" @click="fillRemainingMixed('transfer')" class="bg-slate-800 hover:bg-indigo-600 text-indigo-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-slate-700 text-[10px] font-semibold">Restante</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-24 text-slate-300 font-semibold"><i class="fa-solid fa-file-invoice text-amber-400 mr-1"></i>Crédito</span>
+                            <input type="number" step="0.01" min="0" x-model.number="mixedPayments.credit" class="flex-1 bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-white font-mono focus:border-indigo-500">
+                            <button type="button" @click="fillRemainingMixed('credit')" class="bg-slate-800 hover:bg-indigo-600 text-indigo-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-slate-700 text-[10px] font-semibold">Restante</button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700 space-y-1 text-xs">
+                        <div class="flex justify-between"><span class="text-slate-400">Total Ingresado:</span><span class="font-bold font-mono text-white" x-text="'RD$' + mixedPaymentsTotal.toFixed(2)"></span></div>
+                        <div class="flex justify-between" x-show="mixedPaymentsTotal + 0.01 < total">
+                            <span class="text-rose-400 font-semibold">Falta por cubrir:</span>
+                            <span class="font-bold font-mono text-rose-400" x-text="'RD$' + Math.max(0, total - mixedPaymentsTotal).toFixed(2)"></span>
+                        </div>
+                        <div class="flex justify-between" x-show="mixedPaymentsTotal > total + 0.01">
+                            <span class="text-emerald-400 font-semibold">Devuelta en efectivo:</span>
+                            <span class="font-bold font-mono text-emerald-400" x-text="'RD$' + (mixedPaymentsTotal - total).toFixed(2)"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="button" @click="checkoutConfirmModalOpen = false" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
+                    Cancelar
+                </button>
+                <button type="button" @click="confirmCheckout()" :disabled="loading || (paymentMethod === 'mixed' && (mixedPaymentsTotal + 0.01) < total)" class="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-semibold py-3 rounded-xl transition-colors text-sm shadow-lg shadow-emerald-600/30">
+                    <span x-show="!loading"><i class="fa-solid fa-check mr-1"></i> Confirmar & Imprimir</span>
+                    <span x-show="loading"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Procesando...</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Abrir Caja -->
+    <div x-show="openCashModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-4">
+                <div class="w-14 h-14 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-emerald-500/30">
+                    <i class="fa-solid fa-lock-open text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Apertura de Caja</h3>
+                <p class="text-xs text-slate-400">Indica el fondo inicial de efectivo en gaveta</p>
+            </div>
+            <form @submit.prevent="submitOpenCash()" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Fondo Inicial (RD$)</label>
+                    <input type="number" step="0.01" min="0" x-model.number="openCashAmount" required
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white font-bold font-mono text-lg focus:border-emerald-500 focus:outline-none">
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" @click="openCashAmount = 0" class="flex-1 bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs py-2 rounded-xl text-slate-300">RD$0</button>
+                    <button type="button" @click="openCashAmount = 2000" class="flex-1 bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs py-2 rounded-xl text-slate-300">RD$2,000</button>
+                    <button type="button" @click="openCashAmount = 5000" class="flex-1 bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs py-2 rounded-xl text-slate-300">RD$5,000</button>
+                    <button type="button" @click="openCashAmount = 10000" class="flex-1 bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs py-2 rounded-xl text-slate-300">RD$10,000</button>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" @click="openCashModalOpen = false" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-3 rounded-xl text-sm">Cancelar</button>
+                    <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg">Abrir Turno</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Movimiento de Caja Chica (Ingreso / Retiro) -->
+    <div x-show="cashMovementModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-1" x-text="cashMovementForm.type === 'in' ? 'Registrar Ingreso de Efectivo' : 'Registrar Retiro / Gasto de Caja'"></h3>
+            <p class="text-xs text-slate-400 mb-4">Este movimiento afecta el efectivo esperado en gaveta para el cuadre del turno.</p>
+            <form @submit.prevent="submitCashMovement()" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Monto (RD$) *</label>
+                    <input type="number" step="0.01" min="0.01" x-model.number="cashMovementForm.amount" required placeholder="0.00"
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-bold font-mono focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Motivo / Descripción *</label>
+                    <input type="text" x-model="cashMovementForm.reason" required placeholder="Ej: Compra de hielo, pago delivery, sencillo..."
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" @click="cashMovementModalOpen = false" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2.5 rounded-xl">Cancelar</button>
+                    <button type="submit" :class="cashMovementForm.type === 'in' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-amber-600 hover:bg-amber-500'" class="flex-1 text-white font-bold py-2.5 rounded-xl shadow">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Cerrar Caja & Arqueo por Denominación -->
+    <div x-show="closeCashModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-3">
+                <div>
+                    <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-calculator text-rose-400 mr-2"></i>Cierre de Caja y Arqueo de Gaveta</h3>
+                    <p class="text-xs text-slate-400">Cuenta los billetes/monedas o ingresa el total contado directamente.</p>
+                </div>
+                <button type="button" @click="closeCashModalOpen = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Conteo por denominación -->
+                <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3 space-y-2 max-h-72 overflow-y-auto">
+                    <div class="flex justify-between items-center text-[11px] text-slate-400 uppercase font-bold pb-1 border-b border-slate-800">
+                        <span>Denominación</span>
+                        <span>Cantidad</span>
+                    </div>
+                    <template x-for="d in denominations" :key="d.value">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-300" x-text="d.label"></span>
+                            <div class="flex items-center space-x-2">
+                                <input type="number" min="0" x-model.number="d.count" @input="closingCashAmount = totalDenominations"
+                                       class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-center text-white font-mono">
+                                <span class="w-20 text-right font-mono text-emerald-400" x-text="'RD$' + (d.value * (parseInt(d.count) || 0)).toFixed(0)"></span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Resumen Arqueo -->
+                <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 flex flex-col justify-between space-y-4">
+                    <div class="space-y-2.5 text-xs">
+                        <div class="flex justify-between"><span class="text-slate-400">Efectivo Esperado:</span><span class="font-bold font-mono text-white" x-text="'RD$' + parseFloat(cashStatus.expected_cash || 0).toFixed(2)"></span></div>
+                        <div>
+                            <label class="block text-slate-400 mb-1 font-semibold">Efectivo Contado en Gaveta (RD$)</label>
+                            <input type="number" step="0.01" min="0" x-model.number="closingCashAmount"
+                                   class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2.5 text-emerald-400 font-bold font-mono text-lg focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="border-t border-slate-800 pt-2.5 flex justify-between items-center text-sm font-bold">
+                            <span class="text-slate-300">Diferencia:</span>
+                            <span class="font-mono"
+                                  :class="(closingCashAmount - parseFloat(cashStatus.expected_cash || 0)) >= 0 ? 'text-emerald-400' : 'text-rose-400'"
+                                  x-text="((closingCashAmount - parseFloat(cashStatus.expected_cash || 0)) >= 0 ? '+' : '') + 'RD$' + (closingCashAmount - parseFloat(cashStatus.expected_cash || 0)).toFixed(2)"></span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" @click="closeCashModalOpen = false" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2.5 rounded-xl text-xs">Cancelar</button>
+                        <button type="button" @click="submitCloseCash()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs shadow-lg">Confirmar Cierre</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Reporte de Cuadre de Caja (Cierre de Turno) -->
+    <div x-show="cashReportModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-4">
+                <div class="w-14 h-14 bg-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-indigo-500/30">
+                    <i class="fa-solid fa-vault text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Reporte de Cuadre de Caja</h3>
+                <p class="text-xs text-slate-400">Resumen oficial de cierre de turno</p>
+            </div>
+
+            <div class="bg-slate-900/90 rounded-2xl p-4 border border-slate-700 space-y-2 text-xs font-mono mb-6">
+                <div class="flex justify-between"><span class="text-slate-400">Fondo Inicial:</span><span class="text-white font-bold" x-text="'RD$' + parseFloat(lastCashReport.opening_amount || 0).toFixed(2)"></span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Ventas Efectivo:</span><span class="text-emerald-400 font-bold" x-text="'RD$' + parseFloat(lastCashReport.cash_total || 0).toFixed(2)"></span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Ventas Tarjeta:</span><span class="text-indigo-400 font-bold" x-text="'RD$' + parseFloat(lastCashReport.card_total || 0).toFixed(2)"></span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Ventas Transfer.:</span><span class="text-indigo-400 font-bold" x-text="'RD$' + parseFloat(lastCashReport.transfer_total || 0).toFixed(2)"></span></div>
+                <div class="border-t border-slate-800 pt-2 flex justify-between"><span class="text-slate-400">Efectivo Esperado:</span><span class="text-white font-bold" x-text="'RD$' + parseFloat(lastCashReport.expected_cash || 0).toFixed(2)"></span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Efectivo Contado:</span><span class="text-emerald-400 font-bold" x-text="'RD$' + parseFloat(lastCashReport.closing_amount || 0).toFixed(2)"></span></div>
+                <div class="border-t border-slate-800 pt-2 flex justify-between font-bold text-sm">
+                    <span class="text-slate-300">Diferencia:</span>
+                    <span :class="lastCashReport.difference >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="(lastCashReport.difference >= 0 ? '+' : '') + 'RD$' + parseFloat(lastCashReport.difference || 0).toFixed(2)"></span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button @click="printCashReport()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
+                    <i class="fa-solid fa-print mr-2"></i> Imprimir Arqueo
+                </button>
+                <button @click="cashReportModalOpen = false" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors text-sm shadow-lg">
+                    Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plantilla Oculta para Impresión Térmica de Cuadre de Caja -->
+    <div id="cash-report-receipt" class="hidden font-sans text-black bg-white p-2 w-[80mm] mx-auto text-xs leading-tight">
+        <div class="text-center mb-3">
+            <h2 class="font-bold text-sm uppercase" x-text="business.business_name || 'Comercial Pro'"></h2>
+            <p>RNC: <span x-text="business.rnc || '130999991'"></span></p>
+            <p class="font-bold mt-1">REPORTE DE CUADRE DE CAJA</p>
+            <p>Cierre de Turno</p>
+        </div>
+
+        <div class="border-t border-b border-black py-1 my-2 text-[11px] space-y-0.5">
+            <p><strong>Fecha/Hora:</strong> <span x-text="lastCashReport.closed_at || new Date().toLocaleString()"></span></p>
+            <p><strong>Cajero:</strong> <span x-text="currentUser?.name || 'Administrador'"></span></p>
+        </div>
+
+        <div class="space-y-1 text-[11px] my-2 border-b border-black pb-2">
+            <div class="flex justify-between"><span>Fondo Inicial:</span><span x-text="'RD$' + parseFloat(lastCashReport.opening_amount || 0).toFixed(2)"></span></div>
+            <div class="flex justify-between"><span>Ventas Efectivo:</span><span x-text="'RD$' + parseFloat(lastCashReport.cash_total || 0).toFixed(2)"></span></div>
+            <div class="flex justify-between"><span>Ventas Tarjeta:</span><span x-text="'RD$' + parseFloat(lastCashReport.card_total || 0).toFixed(2)"></span></div>
+            <div class="flex justify-between"><span>Ventas Transfer.:</span><span x-text="'RD$' + parseFloat(lastCashReport.transfer_total || 0).toFixed(2)"></span></div>
+            <div class="flex justify-between"><span>Ventas Crédito:</span><span x-text="'RD$' + parseFloat(lastCashReport.credit_total || 0).toFixed(2)"></span></div>
+        </div>
+
+        <div class="border-t border-black pt-1 space-y-1 text-[11px] font-bold">
+            <div class="flex justify-between"><span>Efectivo Esperado:</span><span x-text="'RD$' + parseFloat(lastCashReport.expected_cash || 0).toFixed(2)"></span></div>
+            <div class="flex justify-between"><span>Efectivo Contado:</span><span x-text="'RD$' + parseFloat(lastCashReport.closing_amount || 0).toFixed(2)"></span></div>
+            <div class="flex justify-between text-sm border-t border-black pt-1">
+                <span>DIFERENCIA:</span>
+                <span x-text="(lastCashReport.difference >= 0 ? 'Sobrante ' : 'Faltante ') + 'RD$' + parseFloat(lastCashReport.difference || 0).toFixed(2)"></span>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-black pt-2 mt-3 text-center text-[10px]">
+            <p>Firma de Cuadre: _______________________</p>
+            <p class="mt-2">¡Cierre de Turno Exitoso!</p>
+            <p class="text-[9px] text-gray-500 mt-2">Powered by POS Pro Comercial RD</p>
+        </div>
+    </div>
+
+    <!-- Modal Crear / Editar Producto (Inventario) -->
+    <div x-show="productModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 class="text-lg font-bold text-white mb-2" x-text="productForm.id ? 'Editar Producto' : 'Registrar Nuevo Producto'"></h3>
+            <p class="text-xs text-slate-400 mb-4">Completa los datos del producto. Los campos marcados con * son obligatorios.</p>
+            <form @submit.prevent="saveProduct()" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1"><i class="fa-solid fa-barcode text-indigo-400 mr-1"></i> Código de Barras *</label>
+                    <input type="text" x-model="productForm.barcode" @change="checkExistingBarcode()" @keydown.enter.prevent="checkExistingBarcode()" required placeholder="Escanea o escribe el código de barras"
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Nombre del Producto *</label>
+                        <input type="text" x-model="productForm.name" required placeholder="Ej: Arroz Premium 5lb"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Tipo de Producto</label>
+                        <select x-model="productForm.product_type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                            <option value="standard">Estándar (Inventario)</option>
+                            <option value="prepared">Plato / Pizza (Menú Libre)</option>
+                            <option value="service">Servicio</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-medium text-slate-400">Categoría</label>
+                            <button type="button" @click="openQuickCategoryModal()" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center space-x-1">
+                                <i class="fa-solid fa-plus text-[10px]"></i><span>Nueva Categoría</span>
+                            </button>
+                        </div>
+                        <select x-model="productForm.category_id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                            <option value="">Sin Categoría</option>
+                            <template x-for="cat in categoriesList" :key="cat.id">
+                                <option :value="cat.id" x-text="cat.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Impuesto (ITBIS DGII)</label>
+                        <select x-model="productForm.tax_rate" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                            <option value="18.00">18% - ITBIS General</option>
+                            <option value="16.00">16% - ITBIS Reducido</option>
+                            <option value="0.00">0% - Exento de ITBIS</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Precio Costo (RD$)</label>
+                        <input type="number" step="0.01" x-model="productForm.cost_price" placeholder="0.00"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Precio Venta (RD$) *</label>
+                        <input type="number" step="0.01" x-model="productForm.sale_price" required placeholder="0.00"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-bold focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Precio Mayoreo (RD$)</label>
+                        <input type="number" step="0.01" x-model="productForm.wholesale_price" placeholder="Opcional"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3" x-show="productForm.product_type === 'standard'">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" x-text="productForm.id ? 'Stock Actual (solo lectura)' : 'Stock Inicial'"></label>
+                        <input type="number" x-model="productForm.stock" x-ref="productStockInput" placeholder="0"
+                               :disabled="!!productForm.id"
+                               :class="productForm.id ? 'opacity-50 cursor-not-allowed' : ''"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
+                        <p x-show="productForm.id" class="text-[10px] text-amber-400 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>El stock se modifica desde movimientos de inventario (Kardex)</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Stock Mínimo (Alerta)</label>
+                        <input type="number" x-model="productForm.min_stock" placeholder="5"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Unidad Compra</label>
+                        <input type="text" x-model="productForm.purchase_unit" placeholder="Paquete"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Unidad Venta</label>
+                        <input type="text" x-model="productForm.sale_unit" placeholder="Unidad"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Factor Conversión</label>
+                        <input type="number" step="0.0001" x-model="productForm.conversion_factor" placeholder="1.0000"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
+                    <button type="button" @click="productModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl transition-colors">Cancelar</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg shadow-indigo-600/30 transition-all">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> <span x-text="productForm.id ? 'Actualizar Producto' : 'Guardar Producto'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Crear Categoría Rápida -->
+    <div x-show="quickCategoryModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2">Nueva Categoría</h3>
+            <p class="text-xs text-slate-400 mb-4">Crea una categoría rápida para asignarla al producto.</p>
+            <form @submit.prevent="saveQuickCategory()" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Nombre de la Categoría *</label>
+                    <input type="text" x-model="quickCategoryForm.name" required placeholder="Ej: Bebidas, Lácteos, Limpieza..."
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Descripción (Opcional)</label>
+                    <input type="text" x-model="quickCategoryForm.description" placeholder="Breve descripción"
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
+                    <button type="button" @click="quickCategoryModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl transition-colors">Cancelar</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold">Crear Categoría</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Crear / Editar Cliente Rápido -->
+    <div x-show="quickCustomerModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2" x-text="quickCustomerForm.id ? 'Editar Cliente' : 'Registrar Nuevo Cliente'"></h3>
+            <p class="text-xs text-slate-400 mb-4">Datos del receptor fiscal para comprobantes e-CF / DGII.</p>
+            <form @submit.prevent="saveQuickCustomer()" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Razón Social / Nombre *</label>
+                    <input type="text" x-model="quickCustomerForm.business_name" required placeholder="Ej: Colmado Don Pepe SRL"
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">RNC / Cédula *</label>
+                        <input type="text" x-model="quickCustomerForm.rnc_cedula" required placeholder="130999991"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Tipo</label>
+                        <select x-model="quickCustomerForm.type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                            <option value="rnc">RNC (Empresa)</option>
+                            <option value="cedula">Cédula (Persona)</option>
+                            <option value="extranjero">Extranjero</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Teléfono</label>
+                        <input type="text" x-model="quickCustomerForm.phone" placeholder="809-555-1234"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Límite Crédito (RD$)</label>
+                        <input type="number" step="0.01" x-model="quickCustomerForm.credit_limit" placeholder="0.00"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Dirección</label>
+                    <input type="text" x-model="quickCustomerForm.address" placeholder="Dirección del cliente"
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
+                    <button type="button" @click="quickCustomerModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl transition-colors">Cancelar</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> <span x-text="quickCustomerForm.id ? 'Actualizar Cliente' : 'Guardar Cliente'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script de Lógica Alpine.js -->
+    <script>
+        function posApp() {
+            return {
+                currentDate: new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                activeTab: 'pos',
+                business: { id: 1, business_name: 'Comercial Pro', dgii_enabled: 0 },
+                currentUser: null,
+                loginForm: { email: 'admin@pos.do', password: 'password' },
+                loginError: '',
+                scanNotification: '',
+
+                // Estado Multi-Ticket / Ventas Simultáneas
+                tickets: [
+                    { id: 1, name: 'Ticket 1', items: [], customer_id: 1, customer_name: '', payment_method: 'cash', ecf_type: '32' }
+                ],
+                activeTicketIndex: 0,
+
+                get currentTicket() {
+                    if (!this.tickets[this.activeTicketIndex]) {
+                        this.activeTicketIndex = 0;
+                    }
+                    if (!this.tickets[0]) {
+                        this.tickets = [ { id: Date.now(), name: 'Ticket 1', items: [], customer_id: 1, customer_name: '', payment_method: 'cash', ecf_type: '32' } ];
+                        this.activeTicketIndex = 0;
+                    }
+                    return this.tickets[this.activeTicketIndex];
+                },
+
+                get cart() {
+                    return this.currentTicket ? this.currentTicket.items : [];
+                },
+
+                get selectedCustomer() {
+                    return this.currentTicket ? this.currentTicket.customer_id : 1;
+                },
+                set selectedCustomer(val) {
+                    if (this.currentTicket) this.currentTicket.customer_id = val;
+                },
+
+                get customerName() {
+                    return this.currentTicket ? this.currentTicket.customer_name : '';
+                },
+                set customerName(val) {
+                    if (this.currentTicket) this.currentTicket.customer_name = val;
+                },
+
+                get paymentMethod() {
+                    return this.currentTicket ? this.currentTicket.payment_method : 'cash';
+                },
+                set paymentMethod(val) {
+                    if (this.currentTicket) this.currentTicket.payment_method = val;
+                },
+
+                get ecfType() {
+                    return this.currentTicket ? this.currentTicket.ecf_type : '32';
+                },
+                set ecfType(val) {
+                    if (this.currentTicket) this.currentTicket.ecf_type = val;
+                },
+
+                addNewTicket() {
+                    const nextNum = this.tickets.length + 1;
+                    const newTicket = {
+                        id: Date.now(),
+                        name: `Ticket ${nextNum}`,
+                        items: [],
+                        customer_id: 1,
+                        customer_name: '',
+                        payment_method: 'cash',
+                        ecf_type: '32'
+                    };
+                    this.tickets.push(newTicket);
+                    this.activeTicketIndex = this.tickets.length - 1;
+                    this.focusBarcodeSearch();
+                },
+
+                selectTicket(index) {
+                    if (index >= 0 && index < this.tickets.length) {
+                        this.activeTicketIndex = index;
+                        this.focusBarcodeSearch();
+                    }
+                },
+
+                closeTicket(index) {
+                    if (this.tickets.length <= 1) {
+                        this.clearCart();
+                        return;
+                    }
+                    const ticketToClose = this.tickets[index];
+                    if (ticketToClose.items.length > 0) {
+                        if (!confirm(`¿Deseas cerrar el ${ticketToClose.name} con ${ticketToClose.items.length} productos pendientes?`)) {
+                            return;
+                        }
+                    }
+                    this.tickets.splice(index, 1);
+                    if (this.activeTicketIndex >= this.tickets.length) {
+                        this.activeTicketIndex = this.tickets.length - 1;
+                    }
+                    this.focusBarcodeSearch();
+                },
+
+                products: [],
+                categories: [],
+                customers: [],
+                customerSearchQuery: '',
+                customerTypeFilter: 'all',
+                customerDeleteModalOpen: false,
+                customerToDelete: null,
+                customerDeleteError: '',
+                salesSearchQuery: '',
+                salesPaymentFilter: 'all',
+                reportFilters: { date_from: '', date_to: '', limit: 15 },
+                pendingQueueCount: 0,
+                syncingDgii: false,
+                searchQuery: '',
+                selectedCategory: 'all',
+                loading: false,
+                modalOpen: false,
+                lastSale: {},
+
+                get filteredCustomers() {
+                    if (!Array.isArray(this.customers)) return [];
+                    const q = (this.customerSearchQuery || '').toLowerCase();
+                    return this.customers.filter(c => {
+                        const nameStr = (c.business_name || '').toLowerCase();
+                        const rncStr = (c.rnc_cedula || '').toLowerCase();
+                        const phoneStr = (c.phone || '').toLowerCase();
+                        const matchesSearch = nameStr.includes(q) || rncStr.includes(q) || phoneStr.includes(q);
+                        const matchesType = this.customerTypeFilter === 'all' || c.type === this.customerTypeFilter;
+                        return matchesSearch && matchesType;
+                    });
+                },
+
+                get filteredSalesHistory() {
+                    if (!Array.isArray(this.salesHistory)) return [];
+                    const q = (this.salesSearchQuery || '').toLowerCase();
+                    return this.salesHistory.filter(s => {
+                        const idStr = '#' + (s.id || '');
+                        const rawId = String(s.id || '');
+                        const cufeStr = (s.ecf_cufe || '').toLowerCase();
+                        const typeStr = (s.ecf_type || '').toLowerCase();
+                        const statusStr = (s.ecf_status || '').toLowerCase();
+                        const methodStr = (s.payment_method || '').toLowerCase();
+
+                        const matchesSearch = idStr.includes(q) || rawId.includes(q) || cufeStr.includes(q) || typeStr.includes(q) || statusStr.includes(q) || methodStr.includes(q);
+                        const matchesPayment = this.salesPaymentFilter === 'all' || s.payment_method === this.salesPaymentFilter;
+                        return matchesSearch && matchesPayment;
+                    });
+                },
+
+                confirmDeleteCustomer(c) {
+                    this.customerToDelete = c;
+                    this.customerDeleteError = '';
+                    this.customerDeleteModalOpen = true;
+                },
+
+                async executeDeleteCustomer() {
+                    if (!this.customerToDelete) return;
+                    const res = await fetch(`../api/customers.php?id=${this.customerToDelete.id}`, { method: 'DELETE' });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.customerDeleteModalOpen = false;
+                        this.customerToDelete = null;
+                        this.loadCustomers();
+                    } else {
+                        this.customerDeleteError = data.error || 'Error al eliminar el cliente';
+                    }
+                },
+
+                // Audio Beep Synthesizer
+                audioCtx: null,
+
+                playBeep(type = 'success') {
+                    try {
+                        if (!this.audioCtx) {
+                            this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        }
+                        const osc = this.audioCtx.createOscillator();
+                        const gain = this.audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(this.audioCtx.destination);
+
+                        if (type === 'success') {
+                            osc.frequency.value = 800;
+                            gain.gain.setValueAtTime(0.15, this.audioCtx.currentTime);
+                            osc.start();
+                            osc.stop(this.audioCtx.currentTime + 0.08);
+                        } else {
+                            osc.frequency.value = 280;
+                            gain.gain.setValueAtTime(0.2, this.audioCtx.currentTime);
+                            osc.start();
+                            osc.stop(this.audioCtx.currentTime + 0.2);
+                        }
+                    } catch(e) {
+                        // Ignorar restricciones de audio
+                    }
+                },
+
+                // Lector de Código de Barras en POS
+                handleBarcodeScan() {
+                    const query = (this.searchQuery || '').trim();
+                    if (!query) return;
+
+                    const exactProduct = this.products.find(p => (p.barcode || '').toLowerCase() === query.toLowerCase());
+
+                    if (exactProduct) {
+                        this.addToCart(exactProduct);
+                        this.playBeep('success');
+                        this.searchQuery = '';
+                        this.focusBarcodeSearch();
+                    } else {
+                        const filtered = this.filteredProducts;
+                        if (filtered.length === 1) {
+                            this.addToCart(filtered[0]);
+                            this.playBeep('success');
+                            this.searchQuery = '';
+                            this.focusBarcodeSearch();
+                        } else {
+                            this.playBeep('error');
+                            this.showScanNotification(`Código de fábrica "${query}" no encontrado`);
+                        }
+                    }
+                },
+
+                showScanNotification(msg) {
+                    this.scanNotification = msg;
+                    setTimeout(() => {
+                        this.scanNotification = '';
+                    }, 2500);
+                },
+
+                focusBarcodeSearch() {
+                    this.$nextTick(() => {
+                        if (this.$refs.barcodeInput) {
+                            this.$refs.barcodeInput.focus();
+                        }
+                    });
+                },
+
+                // Detección e incremento automático en Inventario al escanear
+                checkExistingBarcode() {
+                    const scannedCode = (this.productForm.barcode || '').trim();
+                    if (!scannedCode || this.productForm.id) return;
+
+                    const match = this.products.find(p => (p.barcode || '').toLowerCase() === scannedCode.toLowerCase());
+                    if (match) {
+                        this.productForm = {
+                            id: match.id,
+                            business_id: match.business_id,
+                            category_id: match.category_id || '',
+                            barcode: match.barcode,
+                            name: match.name,
+                            product_type: match.product_type || 'standard',
+                            cost_price: match.cost_price,
+                            wholesale_price: match.wholesale_price || '',
+                            tax_rate: match.tax_rate !== undefined ? Number(match.tax_rate).toFixed(2) : '18.00',
+                            stock: match.stock,
+                            min_stock: match.min_stock,
+                            purchase_unit: match.purchase_unit || 'Paquete',
+                            sale_unit: match.sale_unit || 'Unidad',
+                            conversion_factor: match.conversion_factor || 1.0000
+                        };
+                        this.playBeep('success');
+                        this.$nextTick(() => {
+                            if (this.$refs.productStockInput) this.$refs.productStockInput.focus();
+                        });
+                    }
+                },
+
+                // Usuarios CRUD
+                usersList: [],
+                rolesList: [],
+                userSearchQuery: '',
+                userRoleFilter: 'all',
+                userStatusFilter: 'all',
+                get filteredUsers() {
+                    const q = (this.userSearchQuery || '').toLowerCase().trim();
+                    return this.usersList.filter(u => {
+                        const matchesQ = !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+                        const matchesRole = this.userRoleFilter === 'all' || String(u.role_id) === String(this.userRoleFilter);
+                        const matchesStatus = this.userStatusFilter === 'all' || u.status === this.userStatusFilter;
+                        return matchesQ && matchesRole && matchesStatus;
+                    });
+                },
+                userModalOpen: false,
+                userForm: { id: null, business_id: 1, role_id: 3, name: '', email: '', password: '', status: 'active' },
+
+                // Modal Confirmación Cobro
+                checkoutConfirmModalOpen: false,
+                cashReceived: 0,
+                mixedPayments: { cash: 0, card: 0, transfer: 0, credit: 0 },
+
+                get cashChange() {
+                    return Math.max(0, (parseFloat(this.cashReceived) || 0) - this.total);
+                },
+
+                get mixedPaymentsTotal() {
+                    return (parseFloat(this.mixedPayments.cash) || 0)
+                         + (parseFloat(this.mixedPayments.card) || 0)
+                         + (parseFloat(this.mixedPayments.transfer) || 0)
+                         + (parseFloat(this.mixedPayments.credit) || 0);
+                },
+
+                fillRemainingMixed(method) {
+                    const others = this.mixedPaymentsTotal - (parseFloat(this.mixedPayments[method]) || 0);
+                    const remaining = Math.max(0, this.total - others);
+                    this.mixedPayments[method] = parseFloat(remaining.toFixed(2));
+                },
+
+                // Confirmación Modo DGII
+                dgiiConfirmModalOpen: false,
+                pendingDgiiStatus: 0,
+
+                // Configuración Fiscal DGII
+                dgiiConfig: { business_name: '', trade_name: '', rnc: '', address: '', phone: '', email: '', dgii_enabled: 0, dgii_environment: 'test', certificate_ready: false, certificate_message: '' },
+                dgiiSequences: [],
+                dgiiCertPassword: '',
+
+                // Inventario y Modales
+                inventoryProducts: [],
+                inventorySearchQuery: '',
+                inventoryCategoryFilter: 'all',
+                productModalOpen: false,
+                productForm: { id: null, business_id: 1, category_id: '', barcode: '', name: '', product_type: 'standard', cost_price: '', sale_price: '', wholesale_price: '', tax_rate: '18.00', stock: 10, min_stock: 5, purchase_unit: 'Paquete', sale_unit: 'Unidad', conversion_factor: 1.0000 },
+                categoriesList: [],
+
+                get filteredInventoryProducts() {
+                    if (!Array.isArray(this.inventoryProducts)) return [];
+                    const q = (this.inventorySearchQuery || '').toLowerCase();
+                    return this.inventoryProducts.filter(p => {
+                        const barcodeStr = (p.barcode || '').toLowerCase();
+                        const nameStr = (p.name || '').toLowerCase();
+                        const typeStr = (p.product_type || '').toLowerCase();
+                        const catStr = (p.category_name || '').toLowerCase();
+                        const matchesSearch = nameStr.includes(q) || barcodeStr.includes(q) || typeStr.includes(q) || catStr.includes(q);
+                        const matchesCategory = this.inventoryCategoryFilter === 'all' || p.category_name === this.inventoryCategoryFilter;
+                        return matchesSearch && matchesCategory;
+                    });
+                },
+
+                // Modal Rápido Categoría
+                quickCategoryModalOpen: false,
+                quickCategoryForm: { business_id: 1, name: '', description: '' },
+
+                // Modal Rápido Cliente POS
+                quickCustomerModalOpen: false,
+                quickCustomerForm: { id: null, business_id: 1, business_name: '', rnc_cedula: '', type: 'rnc', phone: '', address: '', credit_limit: 0.00 },
+
+                // Modales de Caja (Apertura, Movimientos y Arqueo con Desglose)
+                openCashModalOpen: false,
+                openCashAmount: 5000.00,
+                closeCashModalOpen: false,
+                closingCashAmount: 0.00,
+                cashMovementModalOpen: false,
+                cashMovementForm: { type: 'out', amount: '', reason: '' },
+                cashReportModalOpen: false,
+                lastCashReport: {},
+                cashHistory: [],
+
+                denominations: [
+                    { value: 2000, label: 'RD$ 2,000 (Billete)', count: 0 },
+                    { value: 1000, label: 'RD$ 1,000 (Billete)', count: 0 },
+                    { value: 500,  label: 'RD$ 500 (Billete)',  count: 0 },
+                    { value: 200,  label: 'RD$ 200 (Billete)',  count: 0 },
+                    { value: 100,  label: 'RD$ 100 (Billete)',  count: 0 },
+                    { value: 50,   label: 'RD$ 50 (Billete)',   count: 0 },
+                    { value: 20,   label: 'RD$ 20 (Billete)',   count: 0 },
+                    { value: 25,   label: 'RD$ 25 (Moneda)',    count: 0 },
+                    { value: 10,   label: 'RD$ 10 (Moneda)',    count: 0 },
+                    { value: 5,    label: 'RD$ 5 (Moneda)',     count: 0 },
+                    { value: 1,    label: 'RD$ 1 (Moneda)',     count: 0 }
+                ],
+
+                get totalDenominations() {
+                    return this.denominations.reduce((sum, d) => sum + (d.value * (parseInt(d.count) || 0)), 0);
+                },
+
+                // Reportes
+                salesHistory: [],
+
+                // Órdenes (Camarera) y Cocina
+                ordersList: [],
+                mobileOrdersView: 'menu',
+                desktopOrdersTab: 'compose',
+                editingOrderId: null,
+                kitchenTypeFilter: 'all',
+                kitchenSoundEnabled: true,
+                mobileKitchenTab: 'pending',
+                lastPendingCount: 0,
+                orderSearchQuery: '',
+                orderCategoryFilter: 'all',
+                orderForm: { order_type: 'mesa', table_or_customer: '', notes: '', items: [] },
+                ordersPollTimer: null,
+
+                get orderFormSubtotal() {
+                    return this.orderForm.items.reduce((sum, i) => sum + ((parseFloat(i.sale_price) || 0) * (parseFloat(i.quantity) || 0)), 0);
+                },
+
+                getActiveOrderForTable(tableName) {
+                    return this.ordersList.find(o => (o.table_or_customer || '').toLowerCase() === tableName.toLowerCase());
+                },
+
+                selectTableForOrder(tableName) {
+                    const active = this.getActiveOrderForTable(tableName);
+                    if (active) {
+                        this.startAddingToOrder(active);
+                    } else {
+                        this.editingOrderId = null;
+                        this.orderForm.order_type = 'mesa';
+                        this.orderForm.table_or_customer = tableName;
+                    }
+                },
+
+                startAddingToOrder(ord) {
+                    this.editingOrderId = ord.id;
+                    this.orderForm = {
+                        order_type: ord.order_type || 'mesa',
+                        table_or_customer: ord.table_or_customer,
+                        notes: '',
+                        items: []
+                    };
+                    this.desktopOrdersTab = 'compose';
+                    this.mobileOrdersView = 'compose';
+                },
+
+                filteredKitchenOrders(status) {
+                    return this.ordersList.filter(o => {
+                        if (o.status !== status) return false;
+                        if (this.kitchenTypeFilter !== 'all' && o.order_type !== this.kitchenTypeFilter) return false;
+                        return true;
+                    });
+                },
+
+                getOrderElapsedMinutes(createdAt) {
+                    if (!createdAt) return 0;
+                    const dt = new Date(createdAt.replace(' ', 'T'));
+                    if (isNaN(dt.getTime())) return 0;
+                    return Math.max(0, Math.floor((Date.now() - dt.getTime()) / 60000));
+                },
+
+                get filteredOrderProducts() {
+                    return this.products.filter(p => {
+                        const matchesCat = this.orderCategoryFilter === 'all' || p.category_name === this.orderCategoryFilter;
+                        const q = (this.orderSearchQuery || '').toLowerCase().trim();
+                        const matchesQ = !q || (p.name || '').toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q);
+                        return matchesCat && matchesQ;
+                    });
+                },
+
+                // Caja
+                cashStatus: { status: 'closed' },
+
+                init() {
+                    this.checkAuth();
+                    this.ordersPollTimer = setInterval(() => {
+                        if (this.currentUser && (this.activeTab === 'pos' || this.activeTab === 'kitchen' || this.activeTab === 'orders')) {
+                            this.loadOrders();
+                        }
+                    }, 8000);
+                },
+
+                async checkAuth() {
+                    try {
+                        const res = await fetch('../api/auth.php?action=me');
+                        const data = await res.json();
+                        if (data.success && data.user) {
+                            this.currentUser = data.user;
+                            this.activeTab = (data.user.allowed_tabs && data.user.allowed_tabs[0]) ? data.user.allowed_tabs[0] : 'pos';
+                            this.loadData();
+                            if (this.activeTab === 'pos') this.focusBarcodeSearch();
+                        } else {
+                            this.currentUser = null;
+                        }
+                    } catch (e) {
+                        this.currentUser = null;
+                    }
+                },
+
+                async login() {
+                    this.loginError = '';
+                    try {
+                        const res = await fetch('../api/auth.php?action=login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(this.loginForm)
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.currentUser = data.user;
+                            this.activeTab = (data.user.allowed_tabs && data.user.allowed_tabs[0]) ? data.user.allowed_tabs[0] : 'pos';
+                            this.loadData();
+                            if (this.activeTab === 'pos') this.focusBarcodeSearch();
+                        } else {
+                            this.loginError = data.error || 'Error al iniciar sesión';
+                        }
+                    } catch (e) {
+                        this.loginError = 'Error de conexión con el servidor';
+                    }
+                },
+
+                quickLogin(role) {
+                    if (role === 'admin') {
+                        this.loginForm = { email: 'admin@pos.do', password: 'password' };
+                    } else if (role === 'camarera') {
+                        this.loginForm = { email: 'camarera@pos.do', password: 'password' };
+                    } else if (role === 'cocina') {
+                        this.loginForm = { email: 'cocina@pos.do', password: 'password' };
+                    } else {
+                        this.loginForm = { email: 'cajero@pos.do', password: 'password' };
+                    }
+                    this.login();
+                },
+
+                async logout() {
+                    await fetch('../api/auth.php?action=logout', { method: 'POST' });
+                    this.currentUser = null;
+                    this.tickets = [{ id: 1, name: 'Ticket 1', items: [], customer_id: 1, customer_name: '', payment_method: 'cash', ecf_type: '32' }];
+                    this.activeTicketIndex = 0;
+                },
+
+                isTabAllowed(tab) {
+                    if (!this.currentUser) return false;
+                    return this.currentUser.allowed_tabs && this.currentUser.allowed_tabs.includes(tab);
+                },
+
+                async loadData() {
+                    if (!this.currentUser) return;
+                    try {
+                        const resBiz = await fetch('../api/business.php?business_id=1');
+                        const dataBiz = await resBiz.json();
+                        if (dataBiz.success) {
+                            this.business = dataBiz.data;
+                        }
+
+                        const resProd = await fetch('../api/products.php?business_id=1');
+                        const dataProd = await resProd.json();
+                        if (dataProd.success) {
+                            this.products = dataProd.data;
+                            this.inventoryProducts = dataProd.data;
+                            this.categories = [...new Set(this.products.map(p => p.category_name).filter(Boolean))];
+                        }
+
+                        const resCust = await fetch('../api/customers.php?business_id=1');
+                        const dataCust = await resCust.json();
+                        if (dataCust.success) {
+                            this.customers = dataCust.data;
+                        }
+
+                        this.loadCategories();
+                        this.loadCashStatus();
+                        if (this.isTabAllowed('orders') || this.isTabAllowed('kitchen')) {
+                            this.loadOrders();
+                        }
+                        if (this.isTabAllowed('reports')) {
+                            this.loadReports();
+                        }
+                        if (this.isTabAllowed('users')) {
+                            this.loadUsers();
+                            this.loadRoles();
+                        }
+                    } catch (e) {
+                        console.error('Error cargando datos:', e);
+                    }
+                },
+
+                async loadOrders() {
+                    try {
+                        const action = this.activeTab === 'kitchen' ? 'kitchen' : 'list';
+                        const res = await fetch(`../api/orders.php?action=${action}&business_id=1`);
+                        const data = await res.json();
+                        if (data.success) {
+                            const newPending = data.data.filter(o => o.status === 'pending').length;
+                            if (this.activeTab === 'kitchen' && this.kitchenSoundEnabled && newPending > this.lastPendingCount && this.lastPendingCount >= 0) {
+                                this.playBeep('success');
+                            }
+                            this.lastPendingCount = newPending;
+                            this.ordersList = data.data;
+                        }
+                    } catch (e) {
+                        console.error('Error cargando órdenes:', e);
+                    }
+                },
+
+                addProductToOrder(product) {
+                    const existing = this.orderForm.items.find(i => i.id == product.id);
+                    if (existing) {
+                        existing.quantity += 1;
+                    } else {
+                        this.orderForm.items.push({
+                            id: product.id,
+                            name: product.name,
+                            sale_price: parseFloat(product.sale_price),
+                            quantity: 1,
+                            item_notes: ''
+                        });
+                    }
+                    this.playBeep('success');
+                },
+
+                updateOrderItemQty(idx, delta) {
+                    const item = this.orderForm.items[idx];
+                    if (!item) return;
+                    item.quantity += delta;
+                    if (item.quantity <= 0) {
+                        this.orderForm.items.splice(idx, 1);
+                    }
+                },
+
+                async submitKitchenOrder() {
+                    if (!this.editingOrderId && !this.orderForm.table_or_customer.trim()) {
+                        alert('Por favor indica la mesa o el nombre del cliente.');
+                        return;
+                    }
+                    if (this.orderForm.items.length === 0) return;
+
+                    try {
+                        const url = this.editingOrderId ? '../api/orders.php?action=add_items' : '../api/orders.php';
+                        const payload = this.editingOrderId
+                            ? {
+                                order_id: this.editingOrderId,
+                                notes: this.orderForm.notes,
+                                items: this.orderForm.items
+                              }
+                            : {
+                                business_id: 1,
+                                user_id: this.currentUser?.id || 1,
+                                order_type: this.orderForm.order_type,
+                                table_or_customer: this.orderForm.table_or_customer,
+                                notes: this.orderForm.notes,
+                                items: this.orderForm.items
+                              };
+
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.editingOrderId = null;
+                            this.orderForm = { order_type: 'mesa', table_or_customer: '', notes: '', items: [] };
+                            this.mobileOrdersView = 'active';
+                            this.desktopOrdersTab = 'active';
+                            await this.loadOrders();
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error de conexión al enviar orden');
+                    }
+                },
+
+                printOrderSlip(ord) {
+                    const win = window.open('', '_blank', 'width=360,height=550');
+                    if (!win) return;
+                    const subtotal = (ord.items || []).reduce((s, it) => s + (parseFloat(it.quantity) * parseFloat(it.unit_price)), 0);
+                    const rowsHtml = (ord.items || []).map(it =>
+                        `<tr><td style="padding:3px 0;"><b>${parseFloat(it.quantity)}x</b> ${it.product_name}${it.item_notes ? `<br><small style="color:#555;">Nota: ${it.item_notes}</small>` : ''}</td><td style="text-align:right;vertical-align:top;">RD$${(parseFloat(it.quantity) * parseFloat(it.unit_price)).toFixed(2)}</td></tr>`
+                    ).join('');
+                    win.document.write(`
+                        <html><head><title>Orden #${ord.id}</title>
+                        <style>body{font-family:monospace;width:76mm;margin:10px auto;font-size:12px;}table{width:100%;border-collapse:collapse;}hr{border:none;border-top:1px dashed #000;}</style>
+                        </head><body>
+                        <h3 style="text-align:center;margin:0;">${this.business.business_name || 'POS Pro'}</h3>
+                        <p style="text-align:center;margin:2px 0;"><b>COMANDA / PRE-CUENTA #${ord.id}</b></p>
+                        <hr>
+                        <p style="margin:2px 0;"><b>Mesa/Cliente:</b> ${ord.table_or_customer}</p>
+                        <p style="margin:2px 0;"><b>Tipo:</b> ${(ord.order_type || '').toUpperCase()}</p>
+                        <p style="margin:2px 0;"><b>Hora:</b> ${ord.created_at || ''}</p>
+                        ${ord.notes ? `<p style="margin:4px 0;"><b>Nota:</b> ${ord.notes}</p>` : ''}
+                        <hr>
+                        <table>${rowsHtml}</table>
+                        <hr>
+                        <p style="text-align:right;font-size:14px;"><b>Subtotal: RD$${subtotal.toFixed(2)}</b></p>
+                        <p style="text-align:center;font-size:10px;">Documento no fiscal - Pre-cuenta</p>
+                        <script>window.onload=function(){window.print();};<\/script>
+                        </body></html>
+                    `);
+                    win.document.close();
+                },
+
+                async updateOrderStatus(orderId, status) {
+                    try {
+                        const res = await fetch('../api/orders.php', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: orderId, status: status })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            await this.loadOrders();
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error actualizando estado de la orden');
+                    }
+                },
+
+                async cancelOrder(orderId) {
+                    if (!confirm(`¿Cancelar la orden #${orderId}?`)) return;
+                    const res = await fetch(`../api/orders.php?id=${orderId}`, { method: 'DELETE' });
+                    const data = await res.json();
+                    if (data.success) await this.loadOrders();
+                },
+
+                sendOrderToPos(order) {
+                    const mappedItems = (order.items || []).map(it => {
+                        const prod = this.products.find(p => p.id == it.product_id) || {};
+                        return {
+                            id: it.product_id,
+                            name: it.product_name,
+                            sale_price: parseFloat(it.unit_price || prod.sale_price || 0),
+                            sale_unit: prod.sale_unit || 'Unidad',
+                            product_type: prod.product_type || 'prepared',
+                            tax_rate: prod.tax_rate !== undefined ? prod.tax_rate : 18,
+                            stock: prod.stock || 999,
+                            quantity: parseFloat(it.quantity)
+                        };
+                    });
+
+                    // Si la orden ya está abierta en un ticket, actualizarla y seleccionarla sin duplicar
+                    const existingTicketIdx = this.tickets.findIndex(t => t.order_id == order.id);
+                    if (existingTicketIdx !== -1) {
+                        this.tickets[existingTicketIdx].items = mappedItems;
+                        this.tickets[existingTicketIdx].name = order.table_or_customer || `Orden #${order.id}`;
+                        this.tickets[existingTicketIdx].customer_name = order.table_or_customer || '';
+                        this.activeTicketIndex = existingTicketIdx;
+                    } else if (this.currentTicket && this.currentTicket.items.length === 0 && !this.currentTicket.order_id) {
+                        this.currentTicket.name = order.table_or_customer || `Orden #${order.id}`;
+                        this.currentTicket.customer_name = order.table_or_customer || '';
+                        this.currentTicket.items = mappedItems;
+                        this.currentTicket.order_id = order.id;
+                    } else {
+                        this.tickets.push({
+                            id: Date.now(),
+                            name: order.table_or_customer || `Orden #${order.id}`,
+                            items: mappedItems,
+                            customer_id: 1,
+                            customer_name: order.table_or_customer || '',
+                            payment_method: 'cash',
+                            ecf_type: '32',
+                            order_id: order.id
+                        });
+                        this.activeTicketIndex = this.tickets.length - 1;
+                    }
+
+                    this.activeTab = 'pos';
+                    this.mobilePosView = 'cart';
+                },
+
+                async loadUsers() {
+                    const res = await fetch('../api/users.php?business_id=1');
+                    const data = await res.json();
+                    if (data.success) this.usersList = data.data;
+                },
+
+                async loadRoles() {
+                    const res = await fetch('../api/users.php?action=roles');
+                    const data = await res.json();
+                    if (data.success) this.rolesList = data.data;
+                },
+
+                openUserModal() {
+                    this.userForm = { id: null, business_id: 1, role_id: 3, name: '', email: '', password: '', status: 'active' };
+                    this.userModalOpen = true;
+                },
+
+                editUser(u) {
+                    this.userForm = { id: u.id, business_id: u.business_id, role_id: u.role_id, name: u.name, email: u.email, password: '', status: u.status };
+                    this.userModalOpen = true;
+                },
+
+                async saveUser() {
+                    const method = this.userForm.id ? 'PUT' : 'POST';
+                    const res = await fetch('../api/users.php', {
+                        method: method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.userForm)
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.userModalOpen = false;
+                        this.loadUsers();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                async deleteUser(id) {
+                    if (!confirm('¿Estás seguro de eliminar este usuario?')) return;
+                    const res = await fetch(`../api/users.php?id=${id}`, { method: 'DELETE' });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.loadUsers();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                toggleDgiiMode() {
+                    this.pendingDgiiStatus = this.business.dgii_enabled == 1 ? 0 : 1;
+                    this.dgiiConfirmModalOpen = true;
+                },
+
+                async confirmToggleDgiiMode() {
+                    this.dgiiConfirmModalOpen = false;
+                    const res = await fetch('../api/business.php?business_id=1', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            dgii_enabled: this.pendingDgiiStatus,
+                            business_name: this.business.business_name,
+                            rnc: this.business.rnc
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        await this.loadData();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                async loadCategories() {
+                    const res = await fetch('../api/products.php?action=categories&business_id=1');
+                    const data = await res.json();
+                    if (data.success) this.categoriesList = data.data;
+                },
+
+                openProductModal() {
+                    this.productForm = { id: null, business_id: 1, category_id: '', barcode: '', name: '', product_type: 'standard', cost_price: '', sale_price: '', wholesale_price: '', tax_rate: '18.00', stock: 10, min_stock: 5, purchase_unit: 'Paquete', sale_unit: 'Unidad', conversion_factor: 1.0000 };
+                    this.loadCategories();
+                    this.productModalOpen = true;
+                },
+
+                editProduct(p) {
+                    this.productForm = {
+                        ...p,
+                        wholesale_price: p.wholesale_price || '',
+                        tax_rate: p.tax_rate !== undefined ? Number(p.tax_rate).toFixed(2) : '18.00'
+                    };
+                    this.loadCategories();
+                    this.productModalOpen = true;
+                },
+
+                async loadBusinessConfig() {
+                    try {
+                        const res = await fetch('../api/business.php?business_id=1');
+                        const data = await res.json();
+                        if (data.success) {
+                            this.business = data.data;
+                            this.dgiiConfig = { ...data.data };
+                            this.dgiiSequences = data.sequences || [];
+                        }
+                    } catch (e) {
+                        console.error('Error cargando config DGII:', e);
+                    }
+                },
+
+                async saveBusinessConfig() {
+                    try {
+                        const res = await fetch('../api/business.php?business_id=1', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(this.dgiiConfig)
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            await this.loadBusinessConfig();
+                            alert(data.message);
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error guardando configuración fiscal');
+                    }
+                },
+
+                async uploadDgiiCertificate() {
+                    const fileInput = this.$refs.pfxFileInput;
+                    const formData = new FormData();
+                    if (fileInput && fileInput.files && fileInput.files[0]) {
+                        formData.append('certificate', fileInput.files[0]);
+                    }
+                    formData.append('certificate_password', this.dgiiCertPassword || '');
+
+                    try {
+                        const res = await fetch('../api/business.php?action=upload_certificate&business_id=1', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.dgiiCertPassword = '';
+                            if (fileInput) fileInput.value = '';
+                            await this.loadBusinessConfig();
+                            alert(data.message);
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error subiendo el certificado');
+                    }
+                },
+
+                async saveDgiiSequences() {
+                    try {
+                        const res = await fetch('../api/business.php?action=sequences&business_id=1', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ sequences: this.dgiiSequences })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            await this.loadBusinessConfig();
+                            alert(data.message);
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error actualizando secuencias');
+                    }
+                },
+
+                async saveProduct() {
+                    const method = this.productForm.id ? 'PUT' : 'POST';
+                    const res = await fetch('../api/products.php', {
+                        method: method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.productForm)
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.productModalOpen = false;
+                        this.loadData();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                // Métodos Categoría Rápida Formulario
+                openQuickCategoryModal() {
+                    this.quickCategoryForm = { business_id: 1, name: '', description: '' };
+                    this.quickCategoryModalOpen = true;
+                },
+
+                async saveQuickCategory() {
+                    const res = await fetch('../api/products.php?action=create_category', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.quickCategoryForm)
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.quickCategoryModalOpen = false;
+                        await this.loadCategories();
+                        this.productForm.category_id = data.id;
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                // Métodos Cliente Rápido POS / Directorio
+                openQuickCustomerModal() {
+                    this.quickCustomerForm = { id: null, business_id: 1, business_name: '', rnc_cedula: '', type: 'rnc', phone: '', address: '', credit_limit: 0.00 };
+                    this.quickCustomerModalOpen = true;
+                },
+
+                editCustomer(c) {
+                    this.quickCustomerForm = { ...c };
+                    this.quickCustomerModalOpen = true;
+                },
+
+                async saveQuickCustomer() {
+                    const method = this.quickCustomerForm.id ? 'PUT' : 'POST';
+                    const res = await fetch('../api/customers.php', {
+                        method: method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.quickCustomerForm)
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.quickCustomerModalOpen = false;
+                        await this.loadData();
+                        if (data.id) this.selectedCustomer = data.id;
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                get filteredProducts() {
+                    if (!Array.isArray(this.products)) return [];
+                    const q = (this.searchQuery || '').toLowerCase();
+                    return this.products.filter(p => {
+                        const barcodeStr = (p.barcode || '').toLowerCase();
+                        const nameStr = (p.name || '').toLowerCase();
+                        const matchesSearch = nameStr.includes(q) || barcodeStr.includes(q);
+                        const matchesCategory = this.selectedCategory === 'all' || p.category_name === this.selectedCategory;
+                        return matchesSearch && matchesCategory;
+                    });
+                },
+
+                addToCart(product) {
+                    if (product.product_type === 'standard' && product.stock <= 0) {
+                        this.playBeep('error');
+                        this.showScanNotification(`Agotado: "${product.name}" no tiene stock`);
+                        return;
+                    }
+                    const existing = this.cart.find(item => item.id === product.id);
+                    if (existing) {
+                        if (product.product_type === 'prepared' || existing.quantity < product.stock) {
+                            existing.quantity++;
+                        } else {
+                            this.playBeep('error');
+                            this.showScanNotification(`Stock máximo alcanzado para "${product.name}"`);
+                        }
+                    } else {
+                        this.cart.push({ ...product, quantity: 1 });
+                    }
+                },
+
+                validateCartQuantity(index) {
+                    const item = this.cart[index];
+                    if (!item) return;
+
+                    let val = parseInt(item.quantity);
+                    if (isNaN(val) || val < 1) {
+                        item.quantity = 1;
+                        return;
+                    }
+
+                    const product = this.products.find(p => p.id === item.id);
+                    if (product && product.product_type === 'standard' && val > product.stock) {
+                        item.quantity = product.stock;
+                        this.playBeep('error');
+                        this.showScanNotification(`Stock máximo disponible para "${product.name}" es ${product.stock}`);
+                    }
+                },
+
+                updateQuantity(index, change) {
+                    const item = this.cart[index];
+                    const newQty = item.quantity + change;
+                    const product = this.products.find(p => p.id === item.id);
+
+                    if (newQty > 0 && (product.product_type === 'prepared' || newQty <= product.stock)) {
+                        item.quantity = newQty;
+                    } else if (newQty <= 0) {
+                        this.cart.splice(index, 1);
+                    } else {
+                        this.playBeep('error');
+                        this.showScanNotification('Stock máximo alcanzado');
+                    }
+                },
+
+                clearCart() {
+                    if (this.currentTicket) {
+                        this.currentTicket.items = [];
+                    }
+                    this.focusBarcodeSearch();
+                },
+
+                get subtotal() {
+                    return this.cart.reduce((sum, item) => sum + (item.sale_price * item.quantity), 0);
+                },
+
+                get taxTotal() {
+                    return this.cart.reduce((sum, item) => {
+                        const rate = item.tax_rate !== undefined && item.tax_rate !== null ? parseFloat(item.tax_rate) : 18;
+                        return sum + ((item.sale_price * item.quantity) * (rate / 100));
+                    }, 0);
+                },
+
+                get total() {
+                    return this.subtotal + this.taxTotal;
+                },
+
+                checkout() {
+                    if (this.cart.length === 0) return;
+                    this.cashReceived = Math.ceil(this.total);
+                    this.mixedPayments = { cash: 0, card: 0, transfer: 0, credit: 0 };
+                    this.checkoutConfirmModalOpen = true;
+                },
+
+                async confirmCheckout() {
+                    this.checkoutConfirmModalOpen = false;
+                    this.loading = true;
+                    try {
+                        const paymentsPayload = this.paymentMethod === 'mixed'
+                            ? [
+                                { method: 'cash', amount: parseFloat(this.mixedPayments.cash) || 0 },
+                                { method: 'card', amount: parseFloat(this.mixedPayments.card) || 0 },
+                                { method: 'transfer', amount: parseFloat(this.mixedPayments.transfer) || 0 },
+                                { method: 'credit', amount: parseFloat(this.mixedPayments.credit) || 0 }
+                              ].filter(p => p.amount > 0)
+                            : [];
+
+                        const response = await fetch('../api/process_sale.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                business_id: 1,
+                                branch_id: 1,
+                                customer_id: this.selectedCustomer,
+                                customer_name: this.selectedCustomer == 1 ? this.customerName : '',
+                                user_id: this.currentUser?.id || 1,
+                                payment_method: this.paymentMethod,
+                                payments: paymentsPayload,
+                                ecf_type: this.business.dgii_enabled == 1 ? this.ecfType : 'TICKET',
+                                items: this.cart.map(i => ({ id: i.id, quantity: i.quantity, sale_price: i.sale_price, name: i.name }))
+                            })
+                        });
+                        const result = await response.json();
+
+                        if (result.success) {
+                            this.lastSale = result;
+
+                            // Si el ticket provenía de una orden de cocina/camarera, marcarla como pagada y refrescar lista
+                            if (this.currentTicket && this.currentTicket.order_id) {
+                                try {
+                                    await fetch('../api/orders.php', {
+                                        method: 'PUT',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            id: this.currentTicket.order_id,
+                                            status: 'paid',
+                                            sale_id: result.sale_id
+                                        })
+                                    });
+                                    await this.loadOrders();
+                                } catch (err) {}
+                                delete this.currentTicket.order_id;
+                            }
+
+                            // Abrir factura automáticamente en una nueva pestaña para impresión/visualización
+                            window.open(`ticket.php?id=${result.sale_id}`, '_blank');
+
+                            // Si hay más de 1 ticket abierto, cerrar el cobrado y pasar al siguiente
+                            if (this.tickets.length > 1) {
+                                this.tickets.splice(this.activeTicketIndex, 1);
+                                if (this.activeTicketIndex >= this.tickets.length) {
+                                    this.activeTicketIndex = this.tickets.length - 1;
+                                }
+                            } else {
+                                // Si era el único ticket, limpiarlo para la próxima venta
+                                this.currentTicket.items = [];
+                                this.currentTicket.customer_id = 1;
+                                this.currentTicket.customer_name = '';
+                                this.currentTicket.payment_method = 'cash';
+                            }
+
+                            this.loadData();
+                            this.focusBarcodeSearch();
+                        } else {
+                            alert('Error: ' + result.error);
+                        }
+                    } catch (e) {
+                        alert('Error de red al procesar la venta');
+                        console.error(e);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                printTicket() {
+                    window.print();
+                },
+
+                printCashReport() {
+                    window.print();
+                },
+
+                async loadInventory() {
+                    const res = await fetch('../api/products.php?business_id=1');
+                    const data = await res.json();
+                    if (data.success) this.inventoryProducts = data.data;
+                },
+
+                async loadCustomers() {
+                    const res = await fetch('../api/customers.php?business_id=1');
+                    const data = await res.json();
+                    if (data.success) this.customers = data.data;
+                },
+
+                async loadReports() {
+                    const params = new URLSearchParams({
+                        action: 'sales',
+                        business_id: 1,
+                        limit: this.reportFilters.limit || 15
+                    });
+                    if (this.reportFilters.date_from) params.append('date_from', this.reportFilters.date_from);
+                    if (this.reportFilters.date_to) params.append('date_to', this.reportFilters.date_to);
+
+                    const res = await fetch(`../api/reports.php?${params.toString()}`);
+                    const data = await res.json();
+                    if (data.success) {
+                        this.salesHistory = data.data;
+                        this.pendingQueueCount = data.pending_queue_count || 0;
+                    }
+                },
+
+                async syncDgiiQueue() {
+                    this.syncingDgii = true;
+                    try {
+                        const res = await fetch('../api/sync_dgii.php?business_id=1');
+                        const data = await res.json();
+                        if (data.success) {
+                            const r = data.result || {};
+                            const modo = r.certificate_mode === 'pfx_ready' ? 'Certificado .pfx activo' : 'Modo simulación (sin .pfx)';
+                            alert(`Sincronización (${modo}): ${r.processed || 0} procesado(s), ${r.errors || 0} error(es).`);
+                            await this.loadReports();
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error de conexión al sincronizar con DGII');
+                    } finally {
+                        this.syncingDgii = false;
+                    }
+                },
+
+                async issueCreditNote(sale) {
+                    const label = sale.ecf_ncf ? `${sale.ecf_ncf} (#${sale.id})` : `#${sale.id}`;
+                    const reason = prompt(`¿Emitir Nota de Crédito (34) / Anular factura ${label}?\nSe devolverá el stock al inventario.\n\nMotivo:`, 'Devolución / Anulación');
+                    if (reason === null) return;
+
+                    try {
+                        const res = await fetch('../api/credit_note.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                sale_id: sale.id,
+                                user_id: this.currentUser?.id || 1,
+                                reason: reason
+                            })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            alert(data.message);
+                            if (data.credit_note_id) {
+                                window.open(`ticket.php?id=${data.credit_note_id}`, '_blank');
+                            }
+                            this.loadData();
+                            this.loadReports();
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error emitiendo Nota de Crédito');
+                    }
+                },
+
+                async loadCashStatus() {
+                    const res = await fetch('../api/cash.php?action=status&business_id=1');
+                    const data = await res.json();
+                    if (data.success) {
+                        this.cashStatus = data.data || { status: 'closed' };
+                    }
+                    this.loadCashHistory();
+                },
+
+                async loadCashHistory() {
+                    const res = await fetch('../api/cash.php?action=history&business_id=1');
+                    const data = await res.json();
+                    if (data.success) {
+                        this.cashHistory = data.data;
+                    }
+                },
+
+                reprintCashReport(item) {
+                    this.lastCashReport = {
+                        opening_amount: item.opening_amount,
+                        cash_total: item.total_sales_cash,
+                        card_total: item.total_sales_card,
+                        transfer_total: item.total_sales_transfer,
+                        credit_total: item.total_sales_credit,
+                        expected_cash: item.expected_amount,
+                        closing_amount: item.closing_amount,
+                        difference: (item.closing_amount - item.expected_amount),
+                        closed_at: item.closed_at ? new Date(item.closed_at).toLocaleString() : new Date().toLocaleString()
+                    };
+                    this.cashReportModalOpen = true;
+                },
+
+                openCashMovementModal(type) {
+                    this.cashMovementForm = { type: type, amount: '', reason: '' };
+                    this.cashMovementModalOpen = true;
+                },
+
+                async submitCashMovement() {
+                    try {
+                        const res = await fetch('../api/cash.php?action=movement', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                business_id: 1,
+                                user_id: this.currentUser?.id || 1,
+                                type: this.cashMovementForm.type,
+                                amount: parseFloat(this.cashMovementForm.amount),
+                                reason: this.cashMovementForm.reason
+                            })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.cashMovementModalOpen = false;
+                            this.loadCashStatus();
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error registrando movimiento');
+                    }
+                },
+
+                openCashModal() {
+                    this.openCashAmount = 5000.00;
+                    this.openCashModalOpen = true;
+                },
+
+                async submitOpenCash() {
+                    const res = await fetch('../api/cash.php?action=open', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ business_id: 1, branch_id: 1, user_id: this.currentUser?.id || 1, opening_amount: parseFloat(this.openCashAmount) })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.openCashModalOpen = false;
+                        this.loadCashStatus();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                closeCashModal() {
+                    this.denominations.forEach(d => d.count = 0);
+                    this.closingCashAmount = 0.00;
+                    this.closeCashModalOpen = true;
+                },
+
+                async submitCloseCash() {
+                    const res = await fetch('../api/cash.php?action=close', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            cash_register_id: this.cashStatus.id,
+                            closing_amount: parseFloat(this.closingCashAmount)
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.closeCashModalOpen = false;
+
+                        // Guardar reporte para mostrar modal de cuadre y permitir impresión
+                        this.lastCashReport = {
+                            opening_amount: data.opening_amount,
+                            cash_total: data.summary?.cash_total || 0,
+                            card_total: data.summary?.card_total || 0,
+                            transfer_total: data.summary?.transfer_total || 0,
+                            credit_total: data.summary?.credit_total || 0,
+                            expected_cash: data.expected_cash,
+                            closing_amount: data.closing_amount,
+                            difference: data.difference,
+                            closed_at: new Date().toLocaleString()
+                        };
+
+                        this.cashReportModalOpen = true;
+                        this.loadCashStatus();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
