@@ -35,15 +35,17 @@ class DgiiService {
         $baseRecepcion = "https://ecf.dgii.gov.do/{$envPath}/recepcion/api/FacturasElectronicas";
         $baseConsulta = "https://ecf.dgii.gov.do/{$envPath}/consultaresultado/api/Consultas";
         $baseRfce = "https://fc.dgii.gov.do/{$envPath}/recepcionfc/api/Recepcion";
+        $baseAprobacion = "https://ecf.dgii.gov.do/{$envPath}/aprobacioncomercial/api/AprobacionComercial";
 
         return [
-            'environment'       => $environment,
-            'semilla'           => "{$baseAuth}/Semilla",
-            'validar_semilla'   => "{$baseAuth}/ValidarSemilla",
-            'recepcion_ecf'     => $baseRecepcion,
-            'recepcion_rfce'    => $baseRfce,
-            'consulta_trackid'  => "{$baseConsulta}/Estado",
-            'qr_base'           => $environment === 'production'
+            'environment'          => $environment,
+            'semilla'              => "{$baseAuth}/Semilla",
+            'validar_semilla'      => "{$baseAuth}/ValidarSemilla",
+            'recepcion_ecf'        => $baseRecepcion,
+            'recepcion_rfce'       => $baseRfce,
+            'consulta_trackid'     => "{$baseConsulta}/Estado",
+            'aprobacion_comercial' => $baseAprobacion,
+            'qr_base'              => $environment === 'production'
                 ? 'https://ecf.dgii.gov.do/ecf/ConsultaTimbre'
                 : 'https://ecf.dgii.gov.do/certecf/ConsultaTimbre',
             'qr_fc_base'        => $environment === 'production'
@@ -440,9 +442,194 @@ class DgiiService {
     }
 
     /**
+     * Construye el XML <RFCE> (Resumen Factura de Consumo < RD$250,000) a partir del <ECF> firmado
+     */
+    public static function buildRfceXml(string $fullEcfXml, string $securityCode): string {
+        $src = new DOMDocument('1.0', 'UTF-8');
+        if (!$src->loadXML($fullEcfXml)) {
+            throw new Exception("XML e-CF inválido al generar RFCE");
+        }
+        $xpath = new DOMXPath($src);
+        $getVal = function(string $path) use ($xpath): string {
+            $nodes = $xpath->query($path);
+            return ($nodes && $nodes->length > 0) ? trim($nodes->item(0)->nodeValue) : '';
+        };
+
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $dom->preserveWhiteSpace = false;
+        $dom->formatOutput = false;
+
+        $root = $dom->createElement('RFCE');
+        $dom->appendChild($root);
+
+        $enc = $dom->createElement('Encabezado');
+        $root->appendChild($enc);
+        $enc->appendChild($dom->createElement('Version', '1.0'));
+
+        $idDoc = $dom->createElement('IdDoc');
+        $idDoc->appendChild($dom->createElement('TipoeCF', '32'));
+        $idDoc->appendChild($dom->createElement('eNCF', $getVal('//IdDoc/eNCF')));
+        $idDoc->appendChild($dom->createElement('TipoIngresos', $getVal('//IdDoc/TipoIngresos') ?: '01'));
+        $idDoc->appendChild($dom->createElement('TipoPago', $getVal('//IdDoc/TipoPago') ?: '1'));
+        $enc->appendChild($idDoc);
+
+        $emisor = $dom->createElement('Emisor');
+        $emisor->appendChild($dom->createElement('RNCEmisor', $getVal('//Emisor/RNCEmisor')));
+        $emisor->appendChild($dom->createElement('RazonSocialEmisor', htmlspecialchars($getVal('//Emisor/RazonSocialEmisor'), ENT_XML1, 'UTF-8')));
+        $emisor->appendChild($dom->createElement('FechaEmision', $getVal('//Emisor/FechaEmision') ?: date('d-m-Y')));
+        $enc->appendChild($emisor);
+
+        $comprador = $dom->createElement('Comprador');
+        $rncComp = $getVal('//Comprador/RNCComprador');
+        if ($rncComp !== '') {
+            $comprador->appendChild($dom->createElement('RNCComprador', $rncComp));
+        }
+        $comprador->appendChild($dom->createElement('RazonSocialComprador', htmlspecialchars($getVal('//Comprador/RazonSocialComprador') ?: 'Consumidor Final', ENT_XML1, 'UTF-8')));
+        $enc->appendChild($comprador);
+
+        $totales = $dom->createElement('Totales');
+        foreach (['MontoGravadoTotal', 'MontoGravadoI1', 'MontoGravadoI2', 'MontoExento', 'TotalITBIS', 'TotalITBIS1', 'TotalITBIS2', 'MontoTotal'] as $tag) {
+            $v = $getVal("//Totales/{$tag}");
+            if ($v !== '') {
+                $totales->appendChild($dom->createElement($tag, $v));
+            }
+        }
+        $enc->appendChild($totales);
+
+        $enc->appendChild($dom->createElement('CodigoSeguridadeCF', $securityCode));
+
+        return $dom->saveXML();
+    }
+
+    /**
+     * Envía un <RFCE> firmado al endpoint de Resumen de Consumo DGII (< RD$250,000)
+     */
+    public static function sendSignedRfce(string $environment, string $token, string $signedRfceXml, string $fileName = 'rfce.xml'): array {
+        $endpoints = self::getEndpoints($environment);
+        $tmpFile = tempnam(sys_get_temp_dir(), 'dgii_rfce_');
+        file_put_contents($tmpFile, $signedRfceXml);
+        $postFields = ['xml' => new CURLFile($tmpFile, 'text/xml', $fileName)];
+
+        try {
+            $res = self::httpRequest(
+                'POST',
+                $endpoints['recepcion_rfce'],
+                ["Authorization: Bearer {$token}", 'Accept: application/json'],
+                $postFields
+            );
+        } finally {
+            if (file_exists($tmpFile)) unlink($tmpFile);
+        }
+
+        $json = json_decode($res['body'], true) ?: ['raw' => $res['body']];
+        if ($res['code'] < 200 || $res['code'] >= 300) {
+            throw new Exception("Error enviando RFCE a DGII (HTTP {$res['code']}): " . ($res['body'] ?: 'Sin respuesta'));
+        }
+        return $json;
+    }
+
+    /**
+     * Consulta el estado de un envío por TrackId en la DGII
+     */
+    public static function queryTrackId(string $environment, string $token, string $trackId): array {
+        $endpoints = self::getEndpoints($environment);
+        $url = $endpoints['consulta_trackid'] . '?TrackId=' . urlencode($trackId);
+        $res = self::httpRequest('GET', $url, ["Authorization: Bearer {$token}", 'Accept: application/json']);
+        $json = json_decode($res['body'], true) ?: ['raw' => $res['body']];
+        if ($res['code'] < 200 || $res['code'] >= 300) {
+            throw new Exception("Error consultando TrackId (HTTP {$res['code']}): " . ($res['body'] ?: 'Sin respuesta'));
+        }
+        return $json;
+    }
+
+    /**
+     * Construye el XML de Acuse de Recibo (<ARECF>) para un comprobante recibido
+     */
+    public static function buildArecfXml(array $business, string $senderRnc, string $encf, string $estado = '0', ?string $codigoMotivo = null): string {
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $dom->preserveWhiteSpace = false;
+        $dom->formatOutput = false;
+
+        $root = $dom->createElement('ARECF');
+        $dom->appendChild($root);
+
+        $det = $dom->createElement('DetalleAcusedeRecibo');
+        $root->appendChild($det);
+        $det->appendChild($dom->createElement('Version', '1.0'));
+        $det->appendChild($dom->createElement('RNCEmisor', preg_replace('/\D/', '', $senderRnc)));
+        $det->appendChild($dom->createElement('RNCComprador', preg_replace('/\D/', '', $business['rnc'] ?? '130999991')));
+        $det->appendChild($dom->createElement('eNCF', $encf));
+        $det->appendChild($dom->createElement('Estado', $estado)); // 0 = e-CF Recibido, 1 = e-CF No Recibido
+        if ($codigoMotivo !== null && $estado !== '0') {
+            $det->appendChild($dom->createElement('CodigoMotivoNoRecibido', $codigoMotivo));
+        }
+        $det->appendChild($dom->createElement('FechaHoraAcuseRecibo', date('d-m-Y H:i:s')));
+
+        return $dom->saveXML();
+    }
+
+    /**
+     * Construye el XML de Aprobación Comercial (<ACECF>) para un comprobante recibido
+     */
+    public static function buildAcecfXml(array $business, string $senderRnc, string $encf, string $issueDate, float $totalAmount, string $estado = '1', ?string $motivo = null): string {
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $dom->preserveWhiteSpace = false;
+        $dom->formatOutput = false;
+
+        $root = $dom->createElement('ACECF');
+        $dom->appendChild($root);
+
+        $det = $dom->createElement('DetalleAprobacionComercial');
+        $root->appendChild($det);
+        $det->appendChild($dom->createElement('Version', '1.0'));
+        $det->appendChild($dom->createElement('RNCEmisor', preg_replace('/\D/', '', $senderRnc)));
+        $det->appendChild($dom->createElement('eNCF', $encf));
+        $det->appendChild($dom->createElement('FechaEmision', $issueDate ?: date('d-m-Y')));
+        $det->appendChild($dom->createElement('MontoTotal', number_format($totalAmount, 2, '.', '')));
+        $det->appendChild($dom->createElement('RNCComprador', preg_replace('/\D/', '', $business['rnc'] ?? '130999991')));
+        $det->appendChild($dom->createElement('Estado', $estado)); // 1 = Aprobado, 2 = Rechazado
+        if ($motivo !== null && $estado === '2') {
+            $det->appendChild($dom->createElement('DetalleMotivoRechazo', htmlspecialchars($motivo, ENT_XML1, 'UTF-8')));
+        }
+        $det->appendChild($dom->createElement('FechaHoraAprobacionComercial', date('d-m-Y H:i:s')));
+
+        return $dom->saveXML();
+    }
+
+    /**
+     * Envía una Aprobación Comercial (<ACECF>) firmada a la DGII (o simula si no hay .pfx)
+     */
+    public static function sendCommercialApproval(array $business, string $acecfXml): array {
+        $certStatus = self::checkCertificate($business['dgii_certificate_path'] ?? null, $business['dgii_certificate_password'] ?? null);
+        if (!$certStatus['ready']) {
+            return ['mode' => 'simulation', 'xml' => $acecfXml, 'response' => ['estado' => 'Simulado sin .pfx']];
+        }
+
+        $environment = ($business['dgii_environment'] ?? 'test') === 'production' ? 'production' : 'test';
+        $signed = self::signXml($acecfXml, $certStatus['certs']);
+        $token = self::authenticateWithSeed($environment, $certStatus['certs']);
+        $endpoints = self::getEndpoints($environment);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'dgii_acecf_');
+        file_put_contents($tmpFile, $signed['xml']);
+        $postFields = ['xml' => new CURLFile($tmpFile, 'text/xml', 'acecf.xml')];
+        try {
+            $res = self::httpRequest('POST', $endpoints['aprobacion_comercial'], ["Authorization: Bearer {$token}", 'Accept: application/json'], $postFields);
+        } finally {
+            if (file_exists($tmpFile)) unlink($tmpFile);
+        }
+
+        $json = json_decode($res['body'], true) ?: ['raw' => $res['body']];
+        if ($res['code'] < 200 || $res['code'] >= 300) {
+            throw new Exception("Error enviando Aprobación Comercial a DGII (HTTP {$res['code']}): " . ($res['body'] ?: 'Sin respuesta'));
+        }
+        return ['mode' => 'dgii', 'xml' => $signed['xml'], 'response' => $json];
+    }
+
+    /**
      * Procesa la cola offline de comprobantes e-CF pendientes de envío a la DGII.
      * - Sin .pfx: opera en modo simulación seguro sin tocar servidores externos.
-     * - Con .pfx: firma XMLDSig, autentica por semilla y envía al ambiente configurado.
+     * - Con .pfx: firma XMLDSig, autentica por semilla y envía al ambiente configurado (e-CF o RFCE).
      */
     public static function processQueue(PDO $pdo, int $businessId): array {
         $stmtBiz = $pdo->prepare("SELECT rnc, dgii_environment, dgii_certificate_path, dgii_certificate_password FROM businesses WHERE id = ?");
@@ -486,13 +673,27 @@ class DgiiService {
 
                 // Modo real con certificado .pfx: firmar (si aún no está firmado) y enviar
                 $xmlToSend = $item['payload_xml'];
+                $secCode = '000000';
                 if (strpos($xmlToSend, '<Signature') === false) {
                     $signed = self::signXml($xmlToSend, $certStatus['certs']);
                     $xmlToSend = $signed['xml'];
+                    $secCode = $signed['security_code'];
+                } else {
+                    if (preg_match('/<SignatureValue>([^<]+)<\/SignatureValue>/', $xmlToSend, $m)) {
+                        $secCode = substr($m[1], 0, 6);
+                    }
                 }
 
-                $fileName = ($biz['rnc'] ?? '130999991') . ($item['ecf_ncf'] ?? ('SALE' . $item['sale_id'])) . '.xml';
-                $resp = self::sendSignedEcf($environment, $token, $xmlToSend, $fileName);
+                $isRfce = (($item['ecf_type'] ?? '') === '32' && (float)($item['total'] ?? 0) < 250000);
+                if ($isRfce) {
+                    $rfceXml = self::buildRfceXml($xmlToSend, $secCode);
+                    $signedRfce = self::signXml($rfceXml, $certStatus['certs']);
+                    $fileName = ($biz['rnc'] ?? '130999991') . ($item['ecf_ncf'] ?? ('RFCE' . $item['sale_id'])) . '.xml';
+                    $resp = self::sendSignedRfce($environment, $token, $signedRfce['xml'], $fileName);
+                } else {
+                    $fileName = ($biz['rnc'] ?? '130999991') . ($item['ecf_ncf'] ?? ('SALE' . $item['sale_id'])) . '.xml';
+                    $resp = self::sendSignedEcf($environment, $token, $xmlToSend, $fileName);
+                }
                 $trackId = $resp['trackId'] ?? ($resp['TrackId'] ?? null);
 
                 $stmtUpdQueue = $pdo->prepare("

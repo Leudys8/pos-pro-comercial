@@ -1093,6 +1093,11 @@
                                     <button @click="window.open('ticket.php?id=' + sale.id, '_blank')" class="bg-slate-700 hover:bg-indigo-600 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl text-xs transition-all">
                                         <i class="fa-solid fa-print mr-1"></i> Ticket
                                     </button>
+                                    <button x-show="sale.track_id" @click="checkSaleTrackId(sale)"
+                                            class="bg-slate-700 hover:bg-sky-600 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-xl text-xs transition-all"
+                                            title="Consultar estado TrackId en DGII">
+                                        <i class="fa-solid fa-magnifying-glass mr-1"></i> TrackId
+                                    </button>
                                     <button x-show="sale.status === 'completed' && sale.ecf_type !== '34'" @click="issueCreditNote(sale)"
                                             class="bg-slate-700 hover:bg-rose-600 text-slate-300 hover:text-white px-2.5 py-1.5 rounded-xl text-xs transition-all"
                                             title="Anular / Emitir Nota de Crédito (34)">
@@ -1525,6 +1530,97 @@
                         </template>
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- URLs de Recepción para Registrar en DGII + Buzón ARECF / ACECF -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Endpoints de Recepción -->
+            <div class="lg:col-span-5 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-3 text-xs">
+                <h3 class="font-bold text-white text-sm border-b border-slate-700 pb-2 flex items-center space-x-2">
+                    <i class="fa-solid fa-plug text-sky-400"></i><span>URLs de Recepción para Portal DGII</span>
+                </h3>
+                <p class="text-slate-400">Cuando vayas a certificar en la DGII, publica estos 3 endpoints bajo tu dominio con <b>HTTPS</b> válido:</p>
+                <div class="space-y-2 font-mono text-[11px]">
+                    <div class="bg-slate-900 border border-slate-700 p-2.5 rounded-xl">
+                        <span class="text-indigo-400 font-bold block">1. Autenticación (Semilla / Validar):</span>
+                        <span class="text-slate-300 break-all" x-text="window.location.origin + '/pos-system/api/dgii/autenticacion.php'"></span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-700 p-2.5 rounded-xl">
+                        <span class="text-emerald-400 font-bold block">2. Recepción e-CF (Devuelve ARECF):</span>
+                        <span class="text-slate-300 break-all" x-text="window.location.origin + '/pos-system/api/dgii/recepcion.php'"></span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-700 p-2.5 rounded-xl">
+                        <span class="text-amber-400 font-bold block">3. Recepción Aprobación Comercial (ACECF):</span>
+                        <span class="text-slate-300 break-all" x-text="window.location.origin + '/pos-system/api/dgii/aprobacion.php'"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buzón de Comprobantes Recibidos (ARECF & ACECF) -->
+            <div class="lg:col-span-7 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 border-b border-slate-700 pb-3">
+                    <div>
+                        <h3 class="font-bold text-white text-sm flex items-center space-x-2">
+                            <i class="fa-solid fa-inbox text-emerald-400"></i><span>Comprobantes Recibidos (ARECF y ACECF)</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">Acuses de recibo generados y aprobación/rechazo comercial de facturas de proveedores.</p>
+                    </div>
+                    <button type="button" @click="simulateIncomingEcf()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shadow transition-all self-start sm:self-auto">
+                        <i class="fa-solid fa-vial mr-1"></i>Simular Recepción e-CF
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-900/70 text-slate-400 uppercase border-b border-slate-700">
+                                <th class="p-2.5">e-NCF</th>
+                                <th class="p-2.5">Emisor</th>
+                                <th class="p-2.5">Total</th>
+                                <th class="p-2.5">Estado ACECF</th>
+                                <th class="p-2.5 text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700/60">
+                            <template x-for="rec in receivedEcfs" :key="rec.id">
+                                <tr>
+                                    <td class="p-2.5 font-mono font-bold text-indigo-400" x-text="rec.encf"></td>
+                                    <td class="p-2.5">
+                                        <div class="font-semibold text-white" x-text="rec.sender_name"></div>
+                                        <div class="text-[10px] text-slate-400 font-mono" x-text="'RNC: ' + rec.sender_rnc"></div>
+                                    </td>
+                                    <td class="p-2.5 font-mono text-emerald-400 font-bold" x-text="'RD$' + parseFloat(rec.total_amount).toFixed(2)"></td>
+                                    <td class="p-2.5">
+                                        <span :class="{
+                                                'bg-amber-500/20 text-amber-300': rec.acecf_status === 'pending',
+                                                'bg-emerald-500/20 text-emerald-300': rec.acecf_status === 'accepted',
+                                                'bg-rose-500/20 text-rose-300': rec.acecf_status === 'rejected'
+                                              }"
+                                              class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                                              x-text="rec.acecf_status === 'pending' ? 'Pendiente' : (rec.acecf_status === 'accepted' ? 'Aprobado' : 'Rechazado')"></span>
+                                    </td>
+                                    <td class="p-2.5 text-center space-x-1 whitespace-nowrap">
+                                        <a :href="'../api/dgii_inbox.php?action=download_arecf&id=' + rec.id" target="_blank"
+                                           class="inline-block bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded-lg text-[10px] font-semibold" title="Descargar Acuse ARECF">
+                                            ARECF
+                                        </a>
+                                        <button x-show="rec.acecf_status === 'pending'" type="button" @click="sendCommercialDecision(rec, 'accepted')"
+                                                class="bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-1 rounded-lg text-[10px] font-semibold">
+                                            Aprobar
+                                        </button>
+                                        <button x-show="rec.acecf_status === 'pending'" type="button" @click="sendCommercialDecision(rec, 'rejected')"
+                                                class="bg-rose-600 hover:bg-rose-500 text-white px-2 py-1 rounded-lg text-[10px] font-semibold">
+                                            Rechazar
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr x-show="receivedEcfs.length === 0">
+                                <td colspan="5" class="p-5 text-center text-slate-500">No hay comprobantes recibidos aún. Usa "Simular Recepción e-CF" para probar el flujo ARECF/ACECF.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </main>
@@ -2380,6 +2476,7 @@
                 dgiiConfig: { business_name: '', trade_name: '', rnc: '', address: '', phone: '', email: '', dgii_enabled: 0, dgii_environment: 'test', certificate_ready: false, certificate_message: '' },
                 dgiiSequences: [],
                 dgiiCertPassword: '',
+                receivedEcfs: [],
 
                 // Inventario y Modales
                 inventoryProducts: [],
@@ -2918,8 +3015,67 @@
                             this.dgiiConfig = { ...data.data };
                             this.dgiiSequences = data.sequences || [];
                         }
+                        await this.loadReceivedEcfs();
                     } catch (e) {
                         console.error('Error cargando config DGII:', e);
+                    }
+                },
+
+                async loadReceivedEcfs() {
+                    try {
+                        const res = await fetch('../api/dgii_inbox.php?action=received&business_id=1');
+                        const data = await res.json();
+                        if (data.success) this.receivedEcfs = data.data;
+                    } catch (e) {}
+                },
+
+                async simulateIncomingEcf() {
+                    const res = await fetch('../api/dgii_inbox.php?action=simulate_receive&business_id=1', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sender_rnc: '101000001', sender_name: 'Suplidor Pruebas SRL', total: 1180.00 })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        await this.loadReceivedEcfs();
+                        alert(data.message);
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                async sendCommercialDecision(rec, decision) {
+                    let reason = '';
+                    if (decision === 'rejected') {
+                        reason = prompt('Indica el motivo del rechazo comercial (ACECF):', 'Monto o ítems incorrectos');
+                        if (reason === null) return;
+                    }
+                    const res = await fetch('../api/dgii_inbox.php?action=commercial_approval&business_id=1', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: rec.id, decision: decision, reason: reason })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        await this.loadReceivedEcfs();
+                        alert(data.message);
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                async checkSaleTrackId(sale) {
+                    const res = await fetch('../api/dgii_inbox.php?action=query_trackid&business_id=1', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ track_id: sale.track_id, sale_id: sale.id })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        alert(data.message + '\n' + JSON.stringify(data.status_data || {}));
+                        await this.loadReports();
+                    } else {
+                        alert('Error: ' + data.error);
                     }
                 },
 

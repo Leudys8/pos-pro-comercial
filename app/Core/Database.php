@@ -336,6 +336,33 @@ class Database {
                 FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
                 FOREIGN KEY (user_id) REFERENCES users(id)
             );
+
+            CREATE TABLE IF NOT EXISTS dgii_auth_seeds (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                seed_value VARCHAR(128) NOT NULL,
+                expires_at DATETIME NOT NULL,
+                used TINYINT(1) DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS dgii_received_ecf (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                business_id INT NOT NULL DEFAULT 1,
+                sender_rnc VARCHAR(20) NOT NULL,
+                sender_name VARCHAR(150) DEFAULT NULL,
+                ecf_type VARCHAR(10) NOT NULL,
+                encf VARCHAR(30) NOT NULL,
+                issue_date VARCHAR(20) DEFAULT NULL,
+                total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                xml_content LONGTEXT NOT NULL,
+                arecf_xml LONGTEXT DEFAULT NULL,
+                arecf_status ENUM('generated', 'error') DEFAULT 'generated',
+                acecf_xml LONGTEXT DEFAULT NULL,
+                acecf_status ENUM('pending', 'accepted', 'rejected') DEFAULT 'pending',
+                reject_reason VARCHAR(255) DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+            );
         ");
 
         // Seeders automáticos si la tabla businesses está vacía
