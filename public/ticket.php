@@ -67,10 +67,10 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
                 print-color-adjust: exact;
             }
             .ticket-box {
-                width: 71mm !important;
+                width: 70mm !important;
                 max-width: 100% !important;
                 box-sizing: border-box !important;
-                padding: 1.5mm 1mm 1.5mm 2.5mm !important;
+                padding: 1.5mm 1.5mm 1.5mm 4mm !important;
                 margin: 0 !important;
                 border: none !important;
                 border-radius: 0 !important;
