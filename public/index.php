@@ -254,7 +254,7 @@
                          class="px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition-all flex items-center space-x-2 whitespace-nowrap group">
                         <i class="fa-solid fa-receipt text-[11px]"></i>
                         <span x-text="t.name"></span>
-                        <span class="text-[10px] opacity-80 font-mono font-bold" x-text="'RD$' + (t.items || []).reduce((s, i) => s + (i.sale_price * i.quantity * (1 + (parseFloat(i.tax_rate ?? 18) / 100))), 0).toFixed(0)"></span>
+                        <span class="text-[10px] opacity-80 font-mono font-bold" x-text="'RD$' + getTicketTotal(t).toFixed(0)"></span>
                         <button type="button" @click.stop="closeTicket(idx)" class="text-slate-400 group-hover:text-white hover:text-rose-400 ml-1 p-0.5" title="Cerrar ticket">
                             <i class="fa-solid fa-xmark text-xs"></i>
                         </button>
@@ -351,14 +351,21 @@
             <!-- Totales y Pago -->
             <div class="p-3 sm:p-4 border-t border-slate-700 bg-slate-800/90 space-y-2.5 shrink-0">
                 <div class="space-y-1.5 text-sm">
-                    <div class="flex justify-between text-slate-400">
-                        <span>Subtotal</span>
+                    <div class="flex justify-between text-slate-400 text-xs">
+                        <span>Subtotal (Sin ITBIS)</span>
                         <span x-text="'RD$' + subtotal.toFixed(2)"></span>
                     </div>
-                    <div class="flex justify-between text-slate-400">
-                        <span>ITBIS</span>
+                    <div class="flex justify-between text-slate-400 text-xs">
+                        <span>ITBIS (Incluido en precios)</span>
                         <span x-text="'RD$' + taxTotal.toFixed(2)"></span>
                     </div>
+                    <label class="flex items-center justify-between text-xs cursor-pointer bg-slate-900/70 hover:bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 transition-colors">
+                        <span class="flex items-center space-x-2 text-slate-300">
+                            <input type="checkbox" x-model="includeTip" class="rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-amber-500">
+                            <span>Propina Legal (10% opcional)</span>
+                        </span>
+                        <span class="font-mono font-semibold" :class="includeTip ? 'text-amber-400' : 'text-slate-500'" x-text="'RD$' + tipAmount.toFixed(2)"></span>
+                    </label>
                     <div class="flex justify-between text-lg font-bold text-white pt-2 border-t border-slate-700">
                         <span>Total a Pagar</span>
                         <span class="text-emerald-400" x-text="'RD$' + total.toFixed(2)"></span>
@@ -1073,7 +1080,10 @@
                                     <div x-text="({ '31': '31 - Crédito Fiscal', '32': '32 - Consumo', '33': '33 - Nota de Débito', '34': '34 - Nota de Crédito', '44': '44 - Regímenes Especiales', '45': '45 - Gubernamental' }[sale.ecf_type] || 'Ticket Comercial') + (sale.ecf_ncf ? ' (' + sale.ecf_ncf + ')' : '')"></div>
                                     <div x-show="sale.reference_ncf" class="text-[10px] text-amber-400 font-normal" x-text="'Ref: ' + sale.reference_ncf"></div>
                                 </td>
-                                <td class="p-4 font-bold text-emerald-400" x-text="'RD$' + parseFloat(sale.total).toFixed(2)"></td>
+                                <td class="p-4 font-bold text-emerald-400">
+                                    <div x-text="'RD$' + parseFloat(sale.total).toFixed(2)"></div>
+                                    <div x-show="parseFloat(sale.tip_amount || 0) > 0" class="text-[10px] text-amber-400 font-normal" x-text="'+ Propina RD$' + parseFloat(sale.tip_amount || 0).toFixed(2)"></div>
+                                </td>
                                 <td class="p-4 uppercase text-xs text-slate-300" x-text="sale.payment_method"></td>
                                 <td class="p-4">
                                     <span :class="{
@@ -1711,6 +1721,19 @@
             </div>
 
             <div class="bg-slate-900/90 rounded-2xl p-4 border border-slate-700 space-y-3 mb-6">
+                <div class="space-y-1 text-xs border-b border-slate-800 pb-2.5">
+                    <div class="flex justify-between text-slate-400">
+                        <span>Subtotal + ITBIS:</span>
+                        <span class="font-mono" x-text="'RD$' + (subtotal + taxTotal).toFixed(2)"></span>
+                    </div>
+                    <label class="flex items-center justify-between cursor-pointer pt-1">
+                        <span class="flex items-center space-x-2 text-slate-300">
+                            <input type="checkbox" x-model="includeTip" @change="onTipToggleChange()" class="rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-amber-500">
+                            <span>Propina Legal (10% s/base)</span>
+                        </span>
+                        <span class="font-mono font-semibold" :class="includeTip ? 'text-amber-400' : 'text-slate-500'" x-text="'RD$' + tipAmount.toFixed(2)"></span>
+                    </label>
+                </div>
                 <div class="flex justify-between items-center text-sm border-b border-slate-800 pb-2">
                     <span class="text-slate-400">Total a Pagar:</span>
                     <span class="text-xl font-bold text-emerald-400 font-mono" x-text="'RD$' + total.toFixed(2)"></span>
@@ -2029,9 +2052,11 @@
                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Precio Venta (RD$) *</label>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Precio Venta (RD$, ITBIS incluido) *</label>
                         <input type="number" step="0.01" x-model="productForm.sale_price" required placeholder="0.00"
                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-bold focus:border-indigo-500 focus:outline-none">
+                        <p x-show="parseFloat(productForm.sale_price || 0) > 0" class="text-[10px] text-slate-400 mt-1"
+                           x-text="(() => { const p = parseFloat(productForm.sale_price || 0); const r = parseFloat(productForm.tax_rate || 0); const b = r > 0 ? p / (1 + r/100) : p; const t = p - b; return 'Base: RD$' + b.toFixed(2) + ' + ITBIS: RD$' + t.toFixed(2); })()"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1">Precio Mayoreo (RD$)</label>
@@ -2172,7 +2197,7 @@
 
                 // Estado Multi-Ticket / Ventas Simultáneas
                 tickets: [
-                    { id: 1, name: 'Ticket 1', items: [], customer_id: 1, customer_name: '', payment_method: 'cash', ecf_type: '32' }
+                    { id: 1, name: 'Ticket 1', items: [], customer_id: 1, customer_name: '', payment_method: 'cash', ecf_type: '32', include_tip: false }
                 ],
                 activeTicketIndex: 0,
 
@@ -2181,7 +2206,7 @@
                         this.activeTicketIndex = 0;
                     }
                     if (!this.tickets[0]) {
-                        this.tickets = [ { id: Date.now(), name: 'Ticket 1', items: [], customer_id: 1, customer_name: '', payment_method: 'cash', ecf_type: '32' } ];
+                        this.tickets = [ { id: Date.now(), name: 'Ticket 1', items: [], customer_id: 1, customer_name: '', payment_method: 'cash', ecf_type: '32', include_tip: false } ];
                         this.activeTicketIndex = 0;
                     }
                     return this.tickets[this.activeTicketIndex];
@@ -2219,6 +2244,13 @@
                     if (this.currentTicket) this.currentTicket.ecf_type = val;
                 },
 
+                get includeTip() {
+                    return this.currentTicket ? !!this.currentTicket.include_tip : false;
+                },
+                set includeTip(val) {
+                    if (this.currentTicket) this.currentTicket.include_tip = !!val;
+                },
+
                 addNewTicket() {
                     const nextNum = this.tickets.length + 1;
                     const newTicket = {
@@ -2228,7 +2260,8 @@
                         customer_id: 1,
                         customer_name: '',
                         payment_method: 'cash',
-                        ecf_type: '32'
+                        ecf_type: '32',
+                        include_tip: false
                     };
                     this.tickets.push(newTicket);
                     this.activeTicketIndex = this.tickets.length - 1;
@@ -2902,6 +2935,7 @@
                             customer_name: order.table_or_customer || '',
                             payment_method: 'cash',
                             ecf_type: '32',
+                            include_tip: false,
                             order_id: order.id
                         });
                         this.activeTicketIndex = this.tickets.length - 1;
@@ -3277,23 +3311,55 @@
                 clearCart() {
                     if (this.currentTicket) {
                         this.currentTicket.items = [];
+                        this.currentTicket.include_tip = false;
                     }
                     this.focusBarcodeSearch();
                 },
 
+                calcItemTaxBreakdown(item) {
+                    const qty = parseFloat(item.quantity) || 0;
+                    const gross = Math.round(((parseFloat(item.sale_price) || 0) * qty) * 100) / 100;
+                    const rate = item.tax_rate !== undefined && item.tax_rate !== null ? parseFloat(item.tax_rate) : 18;
+                    const base = rate > 0 ? (Math.round((gross / (1 + (rate / 100))) * 100) / 100) : gross;
+                    const tax = Math.round((gross - base) * 100) / 100;
+                    return { gross, base, tax };
+                },
+
+                getTicketTotal(ticket) {
+                    if (!ticket || !ticket.items) return 0;
+                    let sub = 0;
+                    let tax = 0;
+                    for (const item of ticket.items) {
+                        const br = this.calcItemTaxBreakdown(item);
+                        sub += br.base;
+                        tax += br.tax;
+                    }
+                    const tip = ticket.include_tip ? (Math.round(sub * 0.10 * 100) / 100) : 0;
+                    return Math.round((sub + tax + tip) * 100) / 100;
+                },
+
                 get subtotal() {
-                    return this.cart.reduce((sum, item) => sum + (item.sale_price * item.quantity), 0);
+                    const sum = this.cart.reduce((acc, item) => acc + this.calcItemTaxBreakdown(item).base, 0);
+                    return Math.round(sum * 100) / 100;
                 },
 
                 get taxTotal() {
-                    return this.cart.reduce((sum, item) => {
-                        const rate = item.tax_rate !== undefined && item.tax_rate !== null ? parseFloat(item.tax_rate) : 18;
-                        return sum + ((item.sale_price * item.quantity) * (rate / 100));
-                    }, 0);
+                    const sum = this.cart.reduce((acc, item) => acc + this.calcItemTaxBreakdown(item).tax, 0);
+                    return Math.round(sum * 100) / 100;
+                },
+
+                get tipAmount() {
+                    return this.includeTip ? (Math.round(this.subtotal * 0.10 * 100) / 100) : 0;
                 },
 
                 get total() {
-                    return this.subtotal + this.taxTotal;
+                    return Math.round((this.subtotal + this.taxTotal + this.tipAmount) * 100) / 100;
+                },
+
+                onTipToggleChange() {
+                    if (this.paymentMethod === 'cash') {
+                        this.cashReceived = Math.ceil(this.total);
+                    }
                 },
 
                 checkout() {
@@ -3328,6 +3394,7 @@
                                 payment_method: this.paymentMethod,
                                 payments: paymentsPayload,
                                 ecf_type: this.business.dgii_enabled == 1 ? this.ecfType : 'TICKET',
+                                include_tip: this.includeTip,
                                 items: this.cart.map(i => ({ id: i.id, quantity: i.quantity, sale_price: i.sale_price, name: i.name }))
                             })
                         });
@@ -3368,6 +3435,7 @@
                                 this.currentTicket.customer_id = 1;
                                 this.currentTicket.customer_name = '';
                                 this.currentTicket.payment_method = 'cash';
+                                this.currentTicket.include_tip = false;
                             }
 
                             this.loadData();

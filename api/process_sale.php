@@ -25,6 +25,7 @@ $userId = $input['user_id'] ?? 1;
 $paymentMethod = $input['payment_method'] ?? 'cash';
 $paymentsInput = $input['payments'] ?? [];
 $ecfType = $input['ecf_type'] ?? 'TICKET';
+$includeTip = !empty($input['include_tip']);
 $items = $input['items'];
 
 try {
@@ -75,9 +76,14 @@ try {
             }
         }
 
-        $itemSubtotal = $product['sale_price'] * $item['quantity'];
+        $qty = (float)$item['quantity'];
+        $grossUnitPrice = (float)$product['sale_price'];
+        $itemGross = round($grossUnitPrice * $qty, 2);
         $itemTaxRate = isset($product['tax_rate']) ? (float)$product['tax_rate'] : 18.00;
-        $itemTax = round($itemSubtotal * ($itemTaxRate / 100), 2);
+        // El precio registrado en inventario ya incluye ITBIS: se extrae la base imponible y el impuesto
+        $itemSubtotal = $itemTaxRate > 0 ? round($itemGross / (1 + ($itemTaxRate / 100)), 2) : $itemGross;
+        $itemTax = round($itemGross - $itemSubtotal, 2);
+        $unitBasePrice = $qty > 0 ? round($itemSubtotal / $qty, 2) : $itemSubtotal;
 
         $subtotal += $itemSubtotal;
         $taxTotal += $itemTax;
@@ -86,8 +92,8 @@ try {
             'product_id' => $product['id'],
             'product_name' => $product['name'],
             'product_type' => $productType,
-            'quantity' => $item['quantity'],
-            'unit_price' => $product['sale_price'],
+            'quantity' => $qty,
+            'unit_price' => $unitBasePrice,
             'tax_rate' => $itemTaxRate,
             'tax_amount' => $itemTax,
             'subtotal' => $itemSubtotal,
@@ -95,7 +101,8 @@ try {
         ];
     }
 
-    $total = $subtotal + $taxTotal;
+    $tipAmount = $includeTip ? round($subtotal * 0.10, 2) : 0.00;
+    $total = round($subtotal + $taxTotal + $tipAmount, 2);
 
     // Normalizar desglose de pagos (soporta pago único o pago mixto)
     $normalizedPayments = [];
@@ -184,6 +191,7 @@ try {
             'payment_method'  => $paymentMethod,
             'subtotal'        => $subtotal,
             'tax_total'       => $taxTotal,
+            'tip_amount'      => $tipAmount,
             'total'           => $total,
         ], $processedItems, $customerForXml);
 
@@ -211,10 +219,10 @@ try {
     }
 
     $stmtSale = $pdo->prepare("
-        INSERT INTO sales (business_id, branch_id, customer_id, customer_name, user_id, cash_register_id, subtotal, tax_total, total, payment_method, ecf_type, ecf_ncf, ecf_cufe, ecf_qr_url, ecf_status, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')
+        INSERT INTO sales (business_id, branch_id, customer_id, customer_name, user_id, cash_register_id, subtotal, tax_total, tip_amount, total, payment_method, ecf_type, ecf_ncf, ecf_cufe, ecf_qr_url, ecf_status, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')
     ");
-    $stmtSale->execute([$businessId, $branchId, $customerId, $storedCustomerName, $userId, $cashRegisterId, $subtotal, $taxTotal, $total, $paymentMethod, $ecfType, $ecfNcf, $cufe, $qrUrl, $ecfStatus]);
+    $stmtSale->execute([$businessId, $branchId, $customerId, $storedCustomerName, $userId, $cashRegisterId, $subtotal, $taxTotal, $tipAmount, $total, $paymentMethod, $ecfType, $ecfNcf, $cufe, $qrUrl, $ecfStatus]);
     $saleId = $pdo->lastInsertId();
 
     // 5. Registrar Items, Descontar Stock y Kardex (solo si es estándar)

@@ -211,6 +211,7 @@ class Database {
                 cash_register_id INT DEFAULT NULL,
                 subtotal DECIMAL(12,2) NOT NULL,
                 tax_total DECIMAL(12,2) NOT NULL,
+                tip_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
                 discount DECIMAL(12,2) DEFAULT 0.00,
                 total DECIMAL(12,2) NOT NULL,
                 payment_method ENUM('cash', 'card', 'transfer', 'credit', 'mixed') NOT NULL,
@@ -416,6 +417,12 @@ class Database {
         $stmtTaxCol = $pdo->query("SHOW COLUMNS FROM products LIKE 'tax_rate'");
         if ($stmtTaxCol->rowCount() === 0) {
             $pdo->exec("ALTER TABLE products ADD COLUMN tax_rate DECIMAL(5,2) NOT NULL DEFAULT 18.00 AFTER wholesale_price");
+        }
+
+        // Asegurar columna tip_amount en sales para propina legal (10% opcional)
+        $stmtTipCol = $pdo->query("SHOW COLUMNS FROM sales LIKE 'tip_amount'");
+        if ($stmtTipCol->rowCount() === 0) {
+            $pdo->exec("ALTER TABLE sales ADD COLUMN tip_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER tax_total");
         }
 
         // Asegurar columnas de referencia e-CF en sales y tracking en dgii_ecf_queue

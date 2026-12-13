@@ -119,10 +119,16 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
             </thead>
             <tbody>
                 <?php foreach ($items as $item): ?>
+                    <?php $itemGross = (float)$item['subtotal'] + (float)$item['tax_amount']; ?>
                     <tr class="border-b border-slate-200">
                         <td class="py-1">
                             <?= (float)$item['quantity'] ?> x <?= htmlspecialchars($item['product_name']) ?>
-                            <div class="text-[10px] text-gray-500">RD$<?= number_format($item['unit_price'], 2) ?> c/u</div>
+                            <div class="text-[10px] text-gray-500">
+                                RD$<?= number_format($item['unit_price'], 2) ?> base
+                                <?php if ((float)$item['tax_amount'] > 0): ?>
+                                    (PVP: RD$<?= number_format($itemGross, 2) ?> c/ITBIS)
+                                <?php endif; ?>
+                            </div>
                         </td>
                         <td class="py-1 text-right font-semibold">RD$<?= number_format($item['subtotal'], 2) ?></td>
                     </tr>
@@ -132,8 +138,11 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
 
         <!-- Totales -->
         <div class="border-t border-black pt-1.5 mt-2 space-y-1 text-[11px]">
-            <div class="flex justify-between"><span>Subtotal:</span><span>RD$<?= number_format($sale['subtotal'], 2) ?></span></div>
+            <div class="flex justify-between"><span>Subtotal (Sin ITBIS):</span><span>RD$<?= number_format($sale['subtotal'], 2) ?></span></div>
             <div class="flex justify-between"><span>ITBIS:</span><span>RD$<?= number_format($sale['tax_total'], 2) ?></span></div>
+            <?php if ((float)($sale['tip_amount'] ?? 0) > 0): ?>
+                <div class="flex justify-between"><span>Propina Legal (10%):</span><span>RD$<?= number_format((float)$sale['tip_amount'], 2) ?></span></div>
+            <?php endif; ?>
             <div class="flex justify-between font-bold text-sm border-t border-black pt-1">
                 <span>TOTAL:</span>
                 <span>RD$<?= number_format($sale['total'], 2) ?></span>

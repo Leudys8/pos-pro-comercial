@@ -86,6 +86,7 @@ try {
             'payment_method'    => $origSale['payment_method'],
             'subtotal'          => $origSale['subtotal'],
             'tax_total'         => $origSale['tax_total'],
+            'tip_amount'        => $origSale['tip_amount'] ?? 0,
             'total'             => $origSale['total'],
             'reference_ncf'     => $origSale['ecf_ncf'] ?: $origSale['ecf_cufe'],
             'reference_date'    => $origSale['created_at'],
@@ -115,8 +116,8 @@ try {
 
     // 1. Insertar Nota de Crédito (34) o registro de anulación
     $stmtNc = $pdo->prepare("
-        INSERT INTO sales (business_id, branch_id, customer_id, customer_name, user_id, cash_register_id, subtotal, tax_total, total, payment_method, ecf_type, ecf_ncf, ecf_cufe, ecf_qr_url, ecf_status, reference_sale_id, reference_ncf, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')
+        INSERT INTO sales (business_id, branch_id, customer_id, customer_name, user_id, cash_register_id, subtotal, tax_total, tip_amount, total, payment_method, ecf_type, ecf_ncf, ecf_cufe, ecf_qr_url, ecf_status, reference_sale_id, reference_ncf, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')
     ");
     $stmtNc->execute([
         $businessId,
@@ -127,6 +128,7 @@ try {
         $origSale['cash_register_id'],
         $origSale['subtotal'],
         $origSale['tax_total'],
+        $origSale['tip_amount'] ?? 0,
         $origSale['total'],
         $origSale['payment_method'],
         $ecfType,

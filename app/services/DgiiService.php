@@ -231,6 +231,17 @@ class DgiiService {
         if ($itbis16 > 0) {
             $totales->appendChild($dom->createElement('TotalITBIS2', number_format($itbis16, 2, '.', '')));
         }
+        $tipAmount = round((float)($sale['tip_amount'] ?? 0), 2);
+        if ($tipAmount > 0) {
+            $totales->appendChild($dom->createElement('MontoImpuestoAdicional', number_format($tipAmount, 2, '.', '')));
+            $impAdicionales = $dom->createElement('ImpuestosAdicionales');
+            $impAd = $dom->createElement('ImpuestoAdicional');
+            $impAd->appendChild($dom->createElement('TipoImpuesto', '001'));
+            $impAd->appendChild($dom->createElement('TasaImpuestoAdicional', '10'));
+            $impAd->appendChild($dom->createElement('OtrosImpuestosAdicionales', number_format($tipAmount, 2, '.', '')));
+            $impAdicionales->appendChild($impAd);
+            $totales->appendChild($impAdicionales);
+        }
         $totales->appendChild($dom->createElement('MontoTotal', number_format((float)$sale['total'], 2, '.', '')));
         $encabezado->appendChild($totales);
 
@@ -249,6 +260,11 @@ class DgiiService {
             $itemNode->appendChild($dom->createElement('IndicadorBienoServicio', ($item['product_type'] ?? 'standard') === 'service' ? '2' : '1'));
             $itemNode->appendChild($dom->createElement('CantidadItem', number_format((float)$item['quantity'], 2, '.', '')));
             $itemNode->appendChild($dom->createElement('PrecioUnitarioItem', number_format((float)$item['unit_price'], 2, '.', '')));
+            if ($tipAmount > 0) {
+                $tablaImp = $dom->createElement('TablaImpuestoAdicional');
+                $tablaImp->appendChild($dom->createElement('TipoImpuesto', '001'));
+                $itemNode->appendChild($tablaImp);
+            }
             $itemNode->appendChild($dom->createElement('MontoItem', number_format((float)$item['subtotal'], 2, '.', '')));
             $detalles->appendChild($itemNode);
         }
@@ -488,7 +504,7 @@ class DgiiService {
         $enc->appendChild($comprador);
 
         $totales = $dom->createElement('Totales');
-        foreach (['MontoGravadoTotal', 'MontoGravadoI1', 'MontoGravadoI2', 'MontoExento', 'TotalITBIS', 'TotalITBIS1', 'TotalITBIS2', 'MontoTotal'] as $tag) {
+        foreach (['MontoGravadoTotal', 'MontoGravadoI1', 'MontoGravadoI2', 'MontoExento', 'TotalITBIS', 'TotalITBIS1', 'TotalITBIS2', 'MontoImpuestoAdicional', 'MontoTotal'] as $tag) {
             $v = $getVal("//Totales/{$tag}");
             if ($v !== '') {
                 $totales->appendChild($dom->createElement($tag, $v));
