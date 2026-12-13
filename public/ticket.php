@@ -48,8 +48,7 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @page {
-            size: 80mm auto;
-            margin: 0mm;
+            margin: 0;
         }
         body {
             font-family: Arial, Helvetica, sans-serif;
@@ -57,21 +56,20 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
         }
         @media print {
             html, body {
-                width: 72mm !important;
-                max-width: 72mm !important;
+                width: 100% !important;
                 min-height: 0 !important;
                 height: auto !important;
                 margin: 0 !important;
-                padding: 1mm 1.5mm !important;
+                padding: 0 !important;
                 background: #fff !important;
                 display: block !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
             .ticket-box {
-                width: 100% !important;
+                width: 72mm !important;
                 max-width: 100% !important;
-                padding: 0 !important;
+                padding: 2mm !important;
                 margin: 0 !important;
                 border: none !important;
                 border-radius: 0 !important;
