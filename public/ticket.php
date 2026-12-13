@@ -70,7 +70,7 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
                 width: 70mm !important;
                 max-width: 100% !important;
                 box-sizing: border-box !important;
-                padding: 1.5mm 1.5mm 1.5mm 4mm !important;
+                padding: 0mm 1.5mm 4mm 4mm !important;
                 margin: 0 !important;
                 border: none !important;
                 border-radius: 0 !important;
@@ -102,7 +102,7 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
     <div class="ticket-box bg-white text-black p-3 w-[80mm] shadow-2xl rounded-xl border border-slate-300 text-xs leading-snug font-medium">
 
         <!-- Encabezado -->
-        <div class="text-center mb-3">
+        <div class="text-center mb-2 mt-0">
             <h2 class="font-bold text-sm uppercase"><?= htmlspecialchars($sale['trade_name'] ?: $sale['business_name'] ?: 'Comercial Pro') ?></h2>
             <p>RNC: <?= htmlspecialchars($sale['rnc'] ?: '130999991') ?></p>
             <p><?= htmlspecialchars($sale['address'] ?: 'Santo Domingo, Rep. Dom.') ?></p>
