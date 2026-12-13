@@ -47,17 +47,42 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
     <title>Ticket de Venta #<?= $sale['id'] ?></title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        @page {
+            size: 80mm auto;
+            margin: 0mm;
+        }
         body {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #000;
         }
         @media print {
-            body {
-                width: 80mm;
-                margin: 0;
-                padding: 0;
+            html, body {
+                width: 72mm !important;
+                max-width: 72mm !important;
+                min-height: 0 !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 1mm 1.5mm !important;
+                background: #fff !important;
+                display: block !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .ticket-box {
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                background: #fff !important;
             }
             .no-print {
                 display: none !important;
+            }
+            * {
+                color: #000 !important;
             }
         }
     </style>
@@ -74,8 +99,8 @@ $methodLabels = ['cash' => 'Efectivo', 'card' => 'Tarjeta', 'transfer' => 'Trans
         </button>
     </div>
 
-    <!-- Ticket Térmico 80mm -->
-    <div class="bg-white text-black p-4 w-[80mm] shadow-2xl rounded-xl border border-slate-300 text-xs leading-tight">
+    <!-- Ticket Térmico 80mm (72mm área imprimible) -->
+    <div class="ticket-box bg-white text-black p-3 w-[80mm] shadow-2xl rounded-xl border border-slate-300 text-xs leading-snug font-medium">
 
         <!-- Encabezado -->
         <div class="text-center mb-3">
