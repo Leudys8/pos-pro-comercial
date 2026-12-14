@@ -64,24 +64,6 @@
                     Iniciar Sesión
                 </button>
             </form>
-
-            <div class="mt-6 pt-6 border-t border-slate-800 text-center space-y-2">
-                <p class="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Acceso Rápido Demo</p>
-                <div class="grid grid-cols-2 gap-2">
-                    <button @click="quickLogin('admin')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2 rounded-xl text-xs font-semibold transition-all">
-                        👑 Admin
-                    </button>
-                    <button @click="quickLogin('cajero')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2 rounded-xl text-xs font-semibold transition-all">
-                        👩‍💼 Cajera
-                    </button>
-                    <button @click="quickLogin('camarera')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2 rounded-xl text-xs font-semibold transition-all">
-                        🍽️ Camarera
-                    </button>
-                    <button @click="quickLogin('cocina')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2 rounded-xl text-xs font-semibold transition-all">
-                        👨‍🍳 Cocina
-                    </button>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -2691,19 +2673,6 @@
                     } catch (e) {
                         this.loginError = 'Error de conexión con el servidor';
                     }
-                },
-
-                quickLogin(role) {
-                    if (role === 'admin') {
-                        this.loginForm = { email: 'admin@pos.do', password: 'password' };
-                    } else if (role === 'camarera') {
-                        this.loginForm = { email: 'camarera@pos.do', password: 'password' };
-                    } else if (role === 'cocina') {
-                        this.loginForm = { email: 'cocina@pos.do', password: 'password' };
-                    } else {
-                        this.loginForm = { email: 'cajero@pos.do', password: 'password' };
-                    }
-                    this.login();
                 },
 
                 async logout() {
