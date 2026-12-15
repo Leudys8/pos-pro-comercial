@@ -893,7 +893,12 @@
                                     <span x-show="p.product_type === 'prepared'" class="bg-indigo-500/20 text-indigo-300 border-indigo-500/30 px-2.5 py-1 rounded-full text-xs font-bold border">Menú Libre</span>
                                     <span x-show="p.product_type !== 'prepared'" :class="p.stock > p.min_stock ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'" class="px-2.5 py-1 rounded-full text-xs font-bold border" x-text="p.stock + ' ' + (p.sale_unit || '')"></span>
                                 </td>
-                                <td class="p-4 text-center space-x-2">
+                                <td class="p-4 text-center space-x-1.5 whitespace-nowrap">
+                                    <button x-show="p.product_type !== 'prepared'" @click="openStockMovementModal(p)"
+                                            class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all"
+                                            title="Dar entrada o ajustar stock (Kardex)">
+                                        <i class="fa-solid fa-boxes-packing mr-1"></i>+ Stock
+                                    </button>
                                     <button @click="editProduct(p)" class="bg-slate-700 hover:bg-indigo-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Editar">
                                         <i class="fa-solid fa-pen text-xs"></i>
                                     </button>
@@ -2105,7 +2110,11 @@
                                :disabled="!!productForm.id"
                                :class="productForm.id ? 'opacity-50 cursor-not-allowed' : ''"
                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
-                        <p x-show="productForm.id" class="text-[10px] text-amber-400 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>El stock se modifica desde movimientos de inventario (Kardex)</p>
+                        <p x-show="productForm.id" class="text-[10px] text-amber-400 mt-1 flex items-center justify-between gap-2">
+                            <span><i class="fa-solid fa-triangle-exclamation mr-1"></i>El stock se modifica desde Kardex</span>
+                            <button type="button" @click="const p = {...productForm}; productModalOpen = false; openStockMovementModal(p);"
+                                    class="text-emerald-300 hover:text-emerald-200 underline font-bold">+ Dar Entrada / Ajustar</button>
+                        </p>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1">Stock Mínimo (Alerta)</label>
@@ -2167,6 +2176,55 @@
                     <button type="button" @click="productModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl transition-colors">Cancelar</button>
                     <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg shadow-indigo-600/30 transition-all">
                         <i class="fa-solid fa-floppy-disk mr-1"></i> <span x-text="productForm.id ? 'Actualizar Producto' : 'Guardar Producto'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Entrada / Ajuste de Stock (Kardex) -->
+    <div x-show="stockMovementModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-1 flex items-center space-x-2">
+                <i class="fa-solid fa-boxes-packing text-emerald-400"></i>
+                <span>Movimiento de Stock (Kardex)</span>
+            </h3>
+            <p class="text-xs text-slate-400 mb-4">
+                Producto: <strong class="text-white" x-text="stockMovementForm.product_name"></strong>
+                · Stock actual: <strong class="text-emerald-400 font-mono" x-text="stockMovementForm.current_stock"></strong>
+            </p>
+            <form @submit.prevent="submitStockMovement()" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Tipo de Movimiento</label>
+                    <select x-model="stockMovementForm.type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-emerald-500 focus:outline-none">
+                        <option value="in">Entrada / Compra (+ sumar al stock)</option>
+                        <option value="out">Salida / Merma (- restar del stock)</option>
+                        <option value="adjustment">Ajuste Directo (= fijar stock exacto)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" x-text="stockMovementForm.type === 'adjustment' ? 'Nuevo Stock Exacto *' : 'Cantidad *'"></label>
+                    <input type="number" min="1" step="1" required x-model.number="stockMovementForm.quantity"
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-bold text-base font-mono focus:border-emerald-500 focus:outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Stock resultante:
+                        <strong class="text-white font-mono"
+                                x-text="stockMovementForm.type === 'in'
+                                    ? (parseInt(stockMovementForm.current_stock || 0) + parseInt(stockMovementForm.quantity || 0))
+                                    : (stockMovementForm.type === 'out'
+                                        ? Math.max(0, parseInt(stockMovementForm.current_stock || 0) - parseInt(stockMovementForm.quantity || 0))
+                                        : parseInt(stockMovementForm.quantity || 0))"></strong>
+                    </p>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Motivo / Nota</label>
+                    <input type="text" x-model="stockMovementForm.reason" placeholder="Ej: Compra diaria de masas, reposición..."
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-emerald-500 focus:outline-none">
+                </div>
+                <div class="flex justify-end space-x-3 pt-2 border-t border-slate-700">
+                    <button type="button" @click="stockMovementModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl text-sm">Cancelar</button>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg">
+                        <i class="fa-solid fa-check mr-1"></i> Aplicar Movimiento
                     </button>
                 </div>
             </form>
@@ -2585,6 +2643,8 @@
                 inventorySearchQuery: '',
                 inventoryCategoryFilter: 'all',
                 productModalOpen: false,
+                stockMovementModalOpen: false,
+                stockMovementForm: { product_id: null, product_name: '', current_stock: 0, type: 'in', quantity: 10, reason: 'Reposición / compra diaria' },
                 productForm: { id: null, business_id: 1, category_id: '', barcode: '', name: '', product_type: 'standard', is_ingredient: false, cost_price: '', sale_price: '', wholesale_price: '', tax_rate: '18.00', stock: 10, min_stock: 5, purchase_unit: 'Paquete', sale_unit: 'Unidad', conversion_factor: 1.0000, recipes: [] },
                 recipeDraft: { ingredient_id: '', quantity: 1 },
                 categoriesList: [],
@@ -3312,6 +3372,44 @@
                         this.loadData();
                     } else {
                         alert('Error: ' + data.error);
+                    }
+                },
+
+                openStockMovementModal(p) {
+                    this.stockMovementForm = {
+                        product_id: p.id,
+                        product_name: p.name,
+                        current_stock: parseInt(p.stock || 0),
+                        type: 'in',
+                        quantity: 10,
+                        reason: 'Reposición / compra diaria'
+                    };
+                    this.stockMovementModalOpen = true;
+                },
+
+                async submitStockMovement() {
+                    try {
+                        const res = await fetch('../api/inventory.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                business_id: 1,
+                                product_id: this.stockMovementForm.product_id,
+                                user_id: this.currentUser?.id || 1,
+                                type: this.stockMovementForm.type,
+                                quantity: parseInt(this.stockMovementForm.quantity || 0),
+                                reason: this.stockMovementForm.reason || 'Ajuste manual de inventario'
+                            })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.stockMovementModalOpen = false;
+                            await this.loadData();
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error registrando movimiento de inventario');
                     }
                 },
 
