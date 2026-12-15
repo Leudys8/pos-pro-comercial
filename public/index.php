@@ -833,9 +833,19 @@
                         <template x-for="p in filteredInventoryProducts" :key="p.id">
                             <tr class="hover:bg-slate-700/30 transition-colors">
                                 <td class="p-4 font-mono text-xs text-slate-300" x-text="p.barcode"></td>
-                                <td class="p-4 font-medium text-white" x-text="p.name"></td>
+                                <td class="p-4 font-medium text-white">
+                                    <div x-text="p.name"></div>
+                                    <div x-show="p.recipes && p.recipes.length > 0" class="flex flex-wrap gap-1 mt-1">
+                                        <template x-for="r in (p.recipes || [])" :key="r.ingredient_id">
+                                            <span class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-1.5 py-0.5 rounded text-[10px]"
+                                                  x-text="'Descuenta: ' + parseFloat(r.quantity) + 'x ' + r.ingredient_name"></span>
+                                        </template>
+                                    </div>
+                                </td>
                                 <td class="p-4">
-                                    <span :class="p.product_type === 'prepared' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30'" class="px-2 py-0.5 rounded text-[10px] font-bold border" x-text="p.product_type === 'prepared' ? 'Plato / Pizza' : 'Estándar'"></span>
+                                    <span :class="parseInt(p.is_ingredient || 0) === 1 ? 'bg-purple-500/20 text-purple-300 border-purple-500/30' : (p.product_type === 'prepared' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30')"
+                                          class="px-2 py-0.5 rounded text-[10px] font-bold border"
+                                          x-text="parseInt(p.is_ingredient || 0) === 1 ? 'Insumo / Masa' : (p.product_type === 'prepared' ? 'Plato / Pizza' : 'Estándar')"></span>
                                 </td>
                                 <td class="p-4 text-slate-300" x-text="p.category_name || 'Sin Categoría'"></td>
                                 <td class="p-4 text-slate-400" x-text="'RD$' + parseFloat(p.cost_price).toFixed(2)"></td>
@@ -1996,13 +2006,21 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1">Tipo de Producto</label>
-                        <select x-model="productForm.product_type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                        <select x-model="productForm.product_type" :disabled="!!productForm.is_ingredient"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none disabled:opacity-60">
                             <option value="standard">Estándar (Inventario)</option>
                             <option value="prepared">Plato / Pizza (Menú Libre)</option>
                             <option value="service">Servicio</option>
                         </select>
                     </div>
                 </div>
+                <label class="flex items-center space-x-2.5 bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-purple-500/50 transition-colors">
+                    <input type="checkbox" x-model="productForm.is_ingredient" @change="if(productForm.is_ingredient){ productForm.product_type = 'standard'; if(!productForm.sale_price) productForm.sale_price = 0; }"
+                           class="rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-purple-500">
+                    <span class="text-xs text-slate-200">
+                        <strong class="text-purple-300">Es insumo / masa (materia prima):</strong> lleva stock propio y <u>no aparece</u> en el menú de venta.
+                    </span>
+                </label>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                         <div class="flex justify-between items-center mb-1">
@@ -2034,10 +2052,10 @@
                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Precio Venta (RD$, ITBIS incluido) *</label>
-                        <input type="number" step="0.01" x-model="productForm.sale_price" required placeholder="0.00"
+                        <label class="block text-xs font-medium text-slate-400 mb-1" x-text="productForm.is_ingredient ? 'Precio Venta (Opcional / 0 si es solo insumo)' : 'Precio Venta (RD$, ITBIS incluido) *'"></label>
+                        <input type="number" step="0.01" x-model="productForm.sale_price" :required="!productForm.is_ingredient" placeholder="0.00"
                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-bold focus:border-indigo-500 focus:outline-none">
-                        <p x-show="parseFloat(productForm.sale_price || 0) > 0" class="text-[10px] text-slate-400 mt-1"
+                        <p x-show="!productForm.is_ingredient && parseFloat(productForm.sale_price || 0) > 0" class="text-[10px] text-slate-400 mt-1"
                            x-text="(() => { const p = parseFloat(productForm.sale_price || 0); const r = parseFloat(productForm.tax_rate || 0); const b = r > 0 ? p / (1 + r/100) : p; const t = p - b; return 'Base: RD$' + b.toFixed(2) + ' + ITBIS: RD$' + t.toFixed(2); })()"></p>
                     </div>
                     <div>
@@ -2076,6 +2094,39 @@
                         <label class="block text-xs font-medium text-slate-400 mb-1">Factor Conversión</label>
                         <input type="number" step="0.0001" x-model="productForm.conversion_factor" placeholder="1.0000"
                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
+                    </div>
+                </div>
+                <!-- Receta / Insumos que descuenta al vender (ej. Masa de Pizza) -->
+                <div x-show="!productForm.is_ingredient" class="bg-slate-900/70 border border-slate-700 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-sky-300"><i class="fa-solid fa-cubes-stacked mr-1"></i>Insumos / Masas que descuenta al vender</span>
+                        <span class="text-[10px] text-slate-400">Opcional (ej. 1 Masa Grande por pizza)</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <select x-model="recipeDraft.ingredient_id" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                            <option value="">Selecciona una masa o insumo...</option>
+                            <template x-for="ing in availableIngredients" :key="ing.id">
+                                <option :value="ing.id" x-text="ing.name + ' (Stock: ' + ing.stock + ' ' + (ing.sale_unit || '') + ')'"></option>
+                            </template>
+                        </select>
+                        <input type="number" step="1" min="1" x-model.number="recipeDraft.quantity" placeholder="Cant."
+                               class="w-20 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-center text-white font-mono focus:border-indigo-500 focus:outline-none">
+                        <button type="button" @click="addRecipeIngredient()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-xl text-xs font-semibold">
+                            <i class="fa-solid fa-plus"></i> Agregar
+                        </button>
+                    </div>
+                    <div x-show="(productForm.recipes || []).length > 0" class="space-y-1.5 pt-1">
+                        <template x-for="(rec, rIdx) in (productForm.recipes || [])" :key="rec.ingredient_id">
+                            <div class="flex justify-between items-center bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs">
+                                <span class="text-slate-200">
+                                    <strong class="text-sky-400 font-mono" x-text="parseFloat(rec.quantity) + 'x'"></strong>
+                                    <span x-text="rec.ingredient_name"></span>
+                                </span>
+                                <button type="button" @click="removeRecipeIngredient(rIdx)" class="text-rose-400 hover:text-rose-300 px-1.5">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </template>
                     </div>
                 </div>
                 <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
@@ -2427,6 +2478,7 @@
                             barcode: match.barcode,
                             name: match.name,
                             product_type: match.product_type || 'standard',
+                            is_ingredient: parseInt(match.is_ingredient || 0) === 1,
                             cost_price: match.cost_price,
                             wholesale_price: match.wholesale_price || '',
                             tax_rate: match.tax_rate !== undefined ? Number(match.tax_rate).toFixed(2) : '18.00',
@@ -2434,7 +2486,8 @@
                             min_stock: match.min_stock,
                             purchase_unit: match.purchase_unit || 'Paquete',
                             sale_unit: match.sale_unit || 'Unidad',
-                            conversion_factor: match.conversion_factor || 1.0000
+                            conversion_factor: match.conversion_factor || 1.0000,
+                            recipes: Array.isArray(match.recipes) ? JSON.parse(JSON.stringify(match.recipes)) : []
                         };
                         this.playBeep('success');
                         this.$nextTick(() => {
@@ -2498,8 +2551,40 @@
                 inventorySearchQuery: '',
                 inventoryCategoryFilter: 'all',
                 productModalOpen: false,
-                productForm: { id: null, business_id: 1, category_id: '', barcode: '', name: '', product_type: 'standard', cost_price: '', sale_price: '', wholesale_price: '', tax_rate: '18.00', stock: 10, min_stock: 5, purchase_unit: 'Paquete', sale_unit: 'Unidad', conversion_factor: 1.0000 },
+                productForm: { id: null, business_id: 1, category_id: '', barcode: '', name: '', product_type: 'standard', is_ingredient: false, cost_price: '', sale_price: '', wholesale_price: '', tax_rate: '18.00', stock: 10, min_stock: 5, purchase_unit: 'Paquete', sale_unit: 'Unidad', conversion_factor: 1.0000, recipes: [] },
+                recipeDraft: { ingredient_id: '', quantity: 1 },
                 categoriesList: [],
+
+                get availableIngredients() {
+                    const list = Array.isArray(this.inventoryProducts) && this.inventoryProducts.length > 0 ? this.inventoryProducts : this.products;
+                    return (list || []).filter(p => p.id != this.productForm.id && (parseInt(p.is_ingredient || 0) === 1 || p.product_type === 'standard'));
+                },
+
+                addRecipeIngredient() {
+                    const ingId = parseInt(this.recipeDraft.ingredient_id || 0);
+                    const qty = parseFloat(this.recipeDraft.quantity || 0);
+                    if (!ingId || qty <= 0) return;
+                    const ingObj = this.availableIngredients.find(i => parseInt(i.id) === ingId);
+                    if (!ingObj) return;
+                    if (!Array.isArray(this.productForm.recipes)) this.productForm.recipes = [];
+                    const existing = this.productForm.recipes.find(r => parseInt(r.ingredient_id) === ingId);
+                    if (existing) {
+                        existing.quantity = qty;
+                    } else {
+                        this.productForm.recipes.push({
+                            ingredient_id: ingId,
+                            ingredient_name: ingObj.name,
+                            quantity: qty
+                        });
+                    }
+                    this.recipeDraft = { ingredient_id: '', quantity: 1 };
+                },
+
+                removeRecipeIngredient(idx) {
+                    if (Array.isArray(this.productForm.recipes)) {
+                        this.productForm.recipes.splice(idx, 1);
+                    }
+                },
 
                 get filteredInventoryProducts() {
                     if (!Array.isArray(this.inventoryProducts)) return [];
@@ -2617,6 +2702,7 @@
 
                 get filteredOrderProducts() {
                     return this.products.filter(p => {
+                        if (parseInt(p.is_ingredient || 0) === 1) return false;
                         const matchesCat = this.orderCategoryFilter === 'all' || p.category_name === this.orderCategoryFilter;
                         const q = (this.orderSearchQuery || '').toLowerCase().trim();
                         const matchesQ = !q || (p.name || '').toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q);
@@ -2994,7 +3080,8 @@
                 },
 
                 openProductModal() {
-                    this.productForm = { id: null, business_id: 1, category_id: '', barcode: '', name: '', product_type: 'standard', cost_price: '', sale_price: '', wholesale_price: '', tax_rate: '18.00', stock: 10, min_stock: 5, purchase_unit: 'Paquete', sale_unit: 'Unidad', conversion_factor: 1.0000 };
+                    this.productForm = { id: null, business_id: 1, category_id: '', barcode: '', name: '', product_type: 'standard', is_ingredient: false, cost_price: '', sale_price: '', wholesale_price: '', tax_rate: '18.00', stock: 10, min_stock: 5, purchase_unit: 'Paquete', sale_unit: 'Unidad', conversion_factor: 1.0000, recipes: [] };
+                    this.recipeDraft = { ingredient_id: '', quantity: 1 };
                     this.loadCategories();
                     this.productModalOpen = true;
                 },
@@ -3002,9 +3089,12 @@
                 editProduct(p) {
                     this.productForm = {
                         ...p,
+                        is_ingredient: parseInt(p.is_ingredient || 0) === 1,
                         wholesale_price: p.wholesale_price || '',
-                        tax_rate: p.tax_rate !== undefined ? Number(p.tax_rate).toFixed(2) : '18.00'
+                        tax_rate: p.tax_rate !== undefined ? Number(p.tax_rate).toFixed(2) : '18.00',
+                        recipes: Array.isArray(p.recipes) ? JSON.parse(JSON.stringify(p.recipes)) : []
                     };
+                    this.recipeDraft = { ingredient_id: '', quantity: 1 };
                     this.loadCategories();
                     this.productModalOpen = true;
                 },
@@ -3217,6 +3307,7 @@
                     if (!Array.isArray(this.products)) return [];
                     const q = (this.searchQuery || '').toLowerCase();
                     return this.products.filter(p => {
+                        if (parseInt(p.is_ingredient || 0) === 1) return false;
                         const barcodeStr = (p.barcode || '').toLowerCase();
                         const nameStr = (p.name || '').toLowerCase();
                         const matchesSearch = nameStr.includes(q) || barcodeStr.includes(q);

@@ -158,6 +158,24 @@ try {
             ");
             $stmtKardex->execute([$businessId, $it['product_id'], $userId, $it['quantity'], $prevStock, $newStock, "Nota Crédito #{$ncId} (anula #{$origSaleId}): {$reason}"]);
         }
+
+        // Devolver también insumos / masas vinculados por receta al producto
+        $stmtRec = $pdo->prepare("SELECT pr.ingredient_id, pr.quantity, ing.stock as ing_stock FROM product_recipes pr JOIN products ing ON pr.ingredient_id = ing.id WHERE pr.product_id = ?");
+        $stmtRec->execute([$it['product_id']]);
+        foreach ($stmtRec->fetchAll() as $rec) {
+            $returnQty = (int)round((float)$rec['quantity'] * (float)$it['quantity']);
+            if ($returnQty <= 0) continue;
+            $prevIng = (int)$rec['ing_stock'];
+            $newIng = $prevIng + $returnQty;
+            $stmtUpdIng = $pdo->prepare("UPDATE products SET stock = ? WHERE id = ?");
+            $stmtUpdIng->execute([$newIng, $rec['ingredient_id']]);
+
+            $stmtIngKardex = $pdo->prepare("
+                INSERT INTO inventory_movements (business_id, product_id, user_id, type, quantity, previous_stock, new_stock, reason)
+                VALUES (?, ?, ?, 'in', ?, ?, ?, ?)
+            ");
+            $stmtIngKardex->execute([$businessId, $rec['ingredient_id'], $userId, $returnQty, $prevIng, $newIng, "Devolución insumo NC #{$ncId} (anula #{$origSaleId})"]);
+        }
     }
 
     // 3. Si hubo crédito en la venta original, rebajar balance del cliente

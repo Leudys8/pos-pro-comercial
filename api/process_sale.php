@@ -58,8 +58,9 @@ try {
     $subtotal = 0;
     $taxTotal = 0;
     $processedItems = [];
+    $ingredientNeeds = [];
 
-    // 3. Validar stock (solo en productos estándar), bloquear filas y calcular totales
+    // 3. Validar stock (en productos estándar e insumos de receta), bloquear filas y calcular totales
     foreach ($items as $item) {
         $stmtProd = $pdo->prepare("SELECT * FROM products WHERE id = ? FOR UPDATE");
         $stmtProd->execute([$item['id']]);
@@ -74,6 +75,19 @@ try {
             if ($product['stock'] < $item['quantity']) {
                 throw new Exception("Stock insuficiente para: {$product['name']}. Disponible: {$product['stock']}");
             }
+        }
+
+        // Acumular insumos / masas vinculados por receta al producto vendido
+        $stmtRec = $pdo->prepare("SELECT ingredient_id, quantity FROM product_recipes WHERE product_id = ?");
+        $stmtRec->execute([$product['id']]);
+        foreach ($stmtRec->fetchAll() as $rec) {
+            $ingId = (int)$rec['ingredient_id'];
+            $needed = (float)$rec['quantity'] * (float)$item['quantity'];
+            if (!isset($ingredientNeeds[$ingId])) {
+                $ingredientNeeds[$ingId] = ['qty' => 0.0, 'sources' => []];
+            }
+            $ingredientNeeds[$ingId]['qty'] += $needed;
+            $ingredientNeeds[$ingId]['sources'][] = ((float)$item['quantity']) . 'x ' . $product['name'];
         }
 
         $qty = (float)$item['quantity'];
@@ -103,6 +117,27 @@ try {
 
     $tipAmount = $includeTip ? round($subtotal * 0.10, 2) : 0.00;
     $total = round($subtotal + $taxTotal + $tipAmount, 2);
+
+    // Validar disponibilidad de insumos / masas requeridos por receta
+    $lockedIngredients = [];
+    foreach ($ingredientNeeds as $ingId => $needInfo) {
+        $stmtIng = $pdo->prepare("SELECT id, name, stock FROM products WHERE id = ? FOR UPDATE");
+        $stmtIng->execute([$ingId]);
+        $ingRow = $stmtIng->fetch();
+        if (!$ingRow) {
+            throw new Exception("Insumo ID {$ingId} vinculado en receta no encontrado");
+        }
+        $neededQty = (int)round($needInfo['qty']);
+        if ($neededQty > 0 && (int)$ingRow['stock'] < $neededQty) {
+            throw new Exception("Stock insuficiente del insumo \"{$ingRow['name']}\". Necesario: {$neededQty}, disponible: {$ingRow['stock']}");
+        }
+        $lockedIngredients[$ingId] = [
+            'name' => $ingRow['name'],
+            'previous_stock' => (int)$ingRow['stock'],
+            'deduct_qty' => $neededQty,
+            'reason' => 'Consumo por venta (' . implode(', ', array_unique($needInfo['sources'])) . ')'
+        ];
+    }
 
     // Normalizar desglose de pagos (soporta pago único o pago mixto)
     $normalizedPayments = [];
@@ -241,6 +276,20 @@ try {
             ");
             $stmtKardex->execute([$businessId, $pItem['product_id'], $userId, $pItem['quantity'], $pItem['previous_stock'], $newStock, "Venta ticket #{$saleId}"]);
         }
+    }
+
+    // 5b. Descontar insumos / masas vinculados por receta y registrar en Kardex
+    foreach ($lockedIngredients as $ingId => $ingData) {
+        if ($ingData['deduct_qty'] <= 0) continue;
+        $newIngStock = $ingData['previous_stock'] - $ingData['deduct_qty'];
+        $stmtUpdIng = $pdo->prepare("UPDATE products SET stock = ? WHERE id = ?");
+        $stmtUpdIng->execute([$newIngStock, $ingId]);
+
+        $stmtIngKardex = $pdo->prepare("
+            INSERT INTO inventory_movements (business_id, product_id, user_id, type, quantity, previous_stock, new_stock, reason)
+            VALUES (?, ?, ?, 'sale', ?, ?, ?, ?)
+        ");
+        $stmtIngKardex->execute([$businessId, $ingId, $userId, $ingData['deduct_qty'], $ingData['previous_stock'], $newIngStock, "Ticket #{$saleId} - " . $ingData['reason']]);
     }
 
     // 6. Guardar desglose de pagos y, si hubo crédito, actualizar balance del cliente

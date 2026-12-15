@@ -124,6 +124,7 @@ class Database {
                 barcode VARCHAR(100) NOT NULL,
                 name VARCHAR(150) NOT NULL,
                 product_type ENUM('standard', 'prepared', 'service') DEFAULT 'standard',
+                is_ingredient TINYINT(1) NOT NULL DEFAULT 0,
                 cost_price DECIMAL(12,4) NOT NULL DEFAULT 0.0000,
                 sale_price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
                 wholesale_price DECIMAL(12,2) DEFAULT NULL,
@@ -151,6 +152,17 @@ class Database {
                 expiration_date DATE DEFAULT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS product_recipes (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                product_id INT NOT NULL,
+                ingredient_id INT NOT NULL,
+                quantity DECIMAL(12,4) NOT NULL DEFAULT 1.0000,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+                FOREIGN KEY (ingredient_id) REFERENCES products(id) ON DELETE CASCADE,
+                UNIQUE KEY uniq_prod_ing (product_id, ingredient_id)
             );
 
             CREATE TABLE IF NOT EXISTS customers (
@@ -423,6 +435,12 @@ class Database {
         $stmtTipCol = $pdo->query("SHOW COLUMNS FROM sales LIKE 'tip_amount'");
         if ($stmtTipCol->rowCount() === 0) {
             $pdo->exec("ALTER TABLE sales ADD COLUMN tip_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER tax_total");
+        }
+
+        // Asegurar columna is_ingredient en products para masas / materia prima
+        $stmtIngCol = $pdo->query("SHOW COLUMNS FROM products LIKE 'is_ingredient'");
+        if ($stmtIngCol->rowCount() === 0) {
+            $pdo->exec("ALTER TABLE products ADD COLUMN is_ingredient TINYINT(1) NOT NULL DEFAULT 0 AFTER product_type");
         }
 
         // Asegurar columnas de referencia e-CF en sales y tracking en dgii_ecf_queue
