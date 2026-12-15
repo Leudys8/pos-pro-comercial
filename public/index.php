@@ -2,8 +2,15 @@
 <html lang="es" class="h-full bg-slate-900">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>POS Pro Comercial - República Dominicana (DGII & e-CF)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ea580c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pizzería POS">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="assets/icon-192.png">
+    <link rel="apple-touch-icon" href="assets/icon-192.png">
+    <title>Pizzería POS Pro - República Dominicana (DGII & e-CF)</title>
     <!-- Tailwind CSS v3 -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Alpine.js -->
@@ -41,11 +48,9 @@
     <div x-show="!currentUser" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-8 shadow-2xl">
             <div class="text-center mb-6">
-                <div class="w-16 h-16 bg-indigo-600/20 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-indigo-500/30">
-                    <i class="fa-solid fa-cash-register text-3xl"></i>
-                </div>
-                <h2 class="text-2xl font-bold text-white">POS Pro Comercial</h2>
-                <p class="text-xs text-slate-400 mt-1">República Dominicana & Facturación DGII</p>
+                <img src="assets/pizza-logo.png" alt="Logo Pizzería" class="w-20 h-20 rounded-2xl mx-auto mb-3 shadow-xl border border-orange-500/40 object-cover">
+                <h2 class="text-2xl font-bold text-white">Pizzería POS Pro</h2>
+                <p class="text-xs text-slate-400 mt-1">Salón, Cocina & Facturación DGII</p>
             </div>
 
             <!-- Error de Login -->
@@ -70,12 +75,10 @@
     <!-- Header / Barra Superior (Solo visible al estar autenticado) -->
     <header x-show="currentUser" class="bg-slate-800 border-b border-slate-700 px-6 py-3 flex justify-between items-center shadow-lg shrink-0">
         <div class="flex items-center space-x-3">
-            <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-md shadow-indigo-500/30">
-                <i class="fa-solid fa-cash-register text-xl"></i>
-            </div>
+            <img src="assets/pizza-logo.png" alt="Logo" class="w-10 h-10 rounded-xl shadow-md border border-orange-500/40 object-cover">
             <div>
-                <h1 class="text-base font-bold tracking-wide">POS Pro <span class="text-xs bg-indigo-500/25 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-500/40" x-text="business.dgii_enabled == 1 ? 'DGII e-CF Connect' : 'Modo Comercial / Sin DGII'"></span></h1>
-                <p class="text-[11px] text-slate-400" x-text="business.business_name || 'Comercial Pro'"></p>
+                <h1 class="text-base font-bold tracking-wide">POS Pro <span class="text-xs bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded-full border border-orange-500/40" x-text="business.dgii_enabled == 1 ? 'DGII e-CF' : 'Modo Comercial'"></span></h1>
+                <p class="text-[11px] text-slate-400" x-text="business.business_name || 'Pizzería POS'"></p>
             </div>
         </div>
 
@@ -111,7 +114,13 @@
             </button>
         </nav>
 
-        <div class="flex items-center space-x-4">
+        <div class="flex items-center space-x-2 sm:space-x-3">
+            <button x-show="canInstallPwa" @click="installPwaApp()" type="button"
+                    class="bg-orange-600 hover:bg-orange-500 text-white text-xs px-3 py-1.5 rounded-xl font-bold shadow transition-all flex items-center space-x-1.5"
+                    title="Instalar como aplicación en este equipo">
+                <i class="fa-solid fa-download"></i>
+                <span class="hidden sm:inline">Instalar App</span>
+            </button>
             <!-- Toggle Modo DGII / Sin DGII (Solo Admin) -->
             <template x-if="currentUser?.role_name === 'Administrador'">
                 <button @click="toggleDgiiMode()" :class="business.dgii_enabled == 1 ? 'bg-indigo-600/20 text-indigo-400 border-indigo-500/40' : 'bg-slate-700 text-slate-300 border-slate-600'" class="text-xs px-3 py-1.5 rounded-xl border font-semibold transition-all flex items-center space-x-1.5" title="Cambiar modo fiscal">
@@ -381,60 +390,70 @@
         </section>
     </main>
 
-    <!-- ==================== MÓDULO EXTRA 1: ÓRDENES (CAMARERA) ==================== -->
-    <main x-show="currentUser && activeTab === 'orders'" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-slate-900/50">
-        <!-- Switcher Móvil para Órdenes -->
-        <div class="lg:hidden grid grid-cols-3 gap-1.5 p-2 bg-slate-900 border-b border-slate-700 shrink-0">
+    <!-- ==================== MÓDULO EXTRA 1: ÓRDENES (CAMARERA - MÓVIL / TABLET / DESKTOP) ==================== -->
+    <main x-show="currentUser && activeTab === 'orders'" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-slate-950/60 relative">
+        <!-- Barra Superior Móvil / Tablet -->
+        <div class="lg:hidden grid grid-cols-3 gap-1.5 p-2 bg-slate-900 border-b border-slate-800 shrink-0">
             <button type="button" @click="mobileOrdersView = 'menu'"
-                    :class="mobileOrdersView === 'menu' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400'"
-                    class="py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5">
-                <i class="fa-solid fa-utensils"></i><span>Menú</span>
+                    :class="mobileOrdersView === 'menu' ? 'bg-orange-600 text-white shadow-md shadow-orange-600/30' : 'bg-slate-800 text-slate-400'"
+                    class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition-all">
+                <i class="fa-solid fa-pizza-slice"></i><span>Mesas & Menú</span>
             </button>
             <button type="button" @click="mobileOrdersView = 'compose'; desktopOrdersTab = 'compose'"
-                    :class="mobileOrdersView === 'compose' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400'"
-                    class="py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5">
+                    :class="mobileOrdersView === 'compose' ? 'bg-orange-600 text-white shadow-md shadow-orange-600/30' : 'bg-slate-800 text-slate-400'"
+                    class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition-all">
                 <i class="fa-solid fa-receipt"></i>
-                <span x-text="'Orden (' + orderForm.items.reduce((s, i) => s + i.quantity, 0) + ')'"></span>
+                <span x-text="'Comanda (' + orderForm.items.reduce((s, i) => s + i.quantity, 0) + ')'"></span>
             </button>
             <button type="button" @click="mobileOrdersView = 'active'; desktopOrdersTab = 'active'; loadOrders()"
-                    :class="mobileOrdersView === 'active' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400'"
-                    class="py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5">
-                <i class="fa-solid fa-list-check"></i><span>Abiertas (<span x-text="ordersList.length"></span>)</span>
+                    :class="mobileOrdersView === 'active' ? 'bg-orange-600 text-white shadow-md shadow-orange-600/30' : 'bg-slate-800 text-slate-400'"
+                    class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition-all">
+                <i class="fa-solid fa-bell-concierge"></i><span>Abiertas (<span x-text="ordersList.length"></span>)</span>
             </button>
         </div>
 
         <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-            <!-- Izquierda: Mapa de Mesas + Menú Rápido -->
-            <section :class="mobileOrdersView === 'menu' ? 'flex' : 'hidden lg:flex'" class="lg:col-span-7 xl:col-span-8 flex-col p-3 sm:p-5 overflow-y-auto min-h-0 space-y-4">
-                <!-- Mapa Rápido de Mesas -->
-                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 sm:p-4 space-y-2.5">
-                    <div class="flex justify-between items-center">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-300"><i class="fa-solid fa-chair text-indigo-400 mr-1.5"></i>Mapa de Mesas (Toca para asignar o agregar platos)</span>
-                        <div class="flex items-center space-x-3 text-[10px]">
-                            <span class="text-emerald-400">● Libre</span>
-                            <span class="text-amber-400">● Ocupada</span>
+            <!-- Izquierda: Mapa de Mesas + Menú Táctil -->
+            <section :class="mobileOrdersView === 'menu' ? 'flex' : 'hidden lg:flex'" class="lg:col-span-7 xl:col-span-8 flex-col p-3 sm:p-5 overflow-y-auto min-h-0 space-y-3.5 pb-24 lg:pb-5">
+                <!-- Mapa Rápido de Mesas (Colapsable en Móvil) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-lg">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <button type="button" @click="showTablesMap = !showTablesMap" class="flex items-center space-x-2 text-left">
+                            <span class="w-7 h-7 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center text-xs"><i class="fa-solid fa-chair"></i></span>
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-white block">Mesas y Servicio</span>
+                                <span class="text-[11px] text-orange-300 font-semibold" x-text="orderForm.table_or_customer ? ('Seleccionado: ' + orderForm.table_or_customer) : 'Toca una mesa para empezar'"></span>
+                            </div>
+                        </button>
+                        <div class="flex items-center space-x-3 text-[11px]">
+                            <span class="text-emerald-400 font-semibold">● Libre</span>
+                            <span class="text-amber-400 font-semibold">● Ocupada</span>
+                            <button type="button" @click="showTablesMap = !showTablesMap" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] font-semibold">
+                                <span x-text="showTablesMap ? 'Ocultar' : 'Mostrar'"></span>
+                            </button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                    <div x-show="showTablesMap" x-transition class="grid grid-cols-3 sm:grid-cols-5 xl:grid-cols-6 gap-2 mt-3 pt-3 border-t border-slate-800">
                         <template x-for="num in [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]" :key="'mesa-' + num">
                             <button type="button" @click="selectTableForOrder('Mesa ' + num)"
                                     :class="getActiveOrderForTable('Mesa ' + num)
-                                        ? (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-amber-600 border-amber-400 text-white shadow-lg' : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25')
-                                        : (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-emerald-500/50')"
-                                    class="py-2 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center">
+                                        ? (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-amber-600 border-amber-300 text-white shadow-lg' : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25')
+                                        : (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-orange-600 border-orange-300 text-white shadow-lg' : 'bg-slate-800/80 border-slate-700 text-slate-200 hover:border-emerald-500/60')"
+                                    class="py-2.5 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center active:scale-95">
                                 <span x-text="'Mesa ' + num"></span>
-                                <span class="text-[9px] font-normal mt-0.5"
-                                      x-text="getActiveOrderForTable('Mesa ' + num) ? ('#' + getActiveOrderForTable('Mesa ' + num).id + ' · ' + (getActiveOrderForTable('Mesa ' + num).status === 'ready' ? 'Lista' : 'Abierta')) : 'Libre'"></span>
+                                <span class="text-[10px] font-semibold mt-0.5"
+                                      :class="getActiveOrderForTable('Mesa ' + num)?.status === 'ready' ? 'text-emerald-300' : 'opacity-80'"
+                                      x-text="getActiveOrderForTable('Mesa ' + num) ? ('#' + getActiveOrderForTable('Mesa ' + num).id + ' · ' + (getActiveOrderForTable('Mesa ' + num).status === 'ready' ? 'LISTA' : 'Abierta')) : 'Libre'"></span>
                             </button>
                         </template>
                         <button type="button" @click="orderForm.order_type = 'llevar'; editingOrderId = null; orderForm.table_or_customer = 'Para Llevar'"
-                                :class="orderForm.order_type === 'llevar' ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'"
-                                class="py-2 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center">
+                                :class="orderForm.order_type === 'llevar' ? 'bg-orange-600 border-orange-300 text-white shadow-lg' : 'bg-slate-800/80 border-slate-700 text-slate-200'"
+                                class="py-2.5 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center active:scale-95">
                             <span>🛍️ Llevar</span>
                         </button>
                         <button type="button" @click="orderForm.order_type = 'delivery'; editingOrderId = null; orderForm.table_or_customer = ''"
-                                :class="orderForm.order_type === 'delivery' ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'"
-                                class="py-2 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center">
+                                :class="orderForm.order_type === 'delivery' ? 'bg-orange-600 border-orange-300 text-white shadow-lg' : 'bg-slate-800/80 border-slate-700 text-slate-200'"
+                                class="py-2.5 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center active:scale-95">
                             <span>🛵 Delivery</span>
                         </button>
                     </div>
@@ -443,73 +462,90 @@
                 <!-- Buscador y Categorías -->
                 <div class="flex flex-col sm:flex-row gap-2.5">
                     <div class="relative flex-1">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-magnifying-glass text-indigo-400"></i></span>
-                        <input type="text" x-model="orderSearchQuery" placeholder="Buscar plato, pizza o bebida..."
-                               class="w-full pl-11 pr-4 py-2.5 bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-2xl text-sm focus:outline-none text-white">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-magnifying-glass text-orange-400"></i></span>
+                        <input type="text" x-model="orderSearchQuery" placeholder="Buscar pizza, bebida o plato..."
+                               class="w-full pl-11 pr-4 py-2.5 bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-2xl text-sm focus:outline-none text-white">
                     </div>
-                    <div class="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
-                        <button @click="orderCategoryFilter = 'all'" :class="orderCategoryFilter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-3.5 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap border border-slate-700">Todos</button>
+                    <div class="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                        <button @click="orderCategoryFilter = 'all'" :class="orderCategoryFilter === 'all' ? 'bg-orange-600 text-white border-orange-500' : 'bg-slate-900 text-slate-300 border-slate-800'" class="px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap border transition-colors">Todos</button>
                         <template x-for="cat in categories" :key="cat">
-                            <button @click="orderCategoryFilter = cat" :class="orderCategoryFilter === cat ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-3.5 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap border border-slate-700" x-text="cat"></button>
+                            <button @click="orderCategoryFilter = cat" :class="orderCategoryFilter === cat ? 'bg-orange-600 text-white border-orange-500' : 'bg-slate-900 text-slate-300 border-slate-800'" class="px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap border transition-colors" x-text="cat"></button>
                         </template>
                     </div>
                 </div>
 
-                <!-- Grid Productos para Orden -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 pb-6">
+                <!-- Grid Productos para Orden (Táctil) -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
                     <template x-for="product in filteredOrderProducts" :key="'ord-' + product.id">
                         <div @click="addProductToOrder(product)"
-                             class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-indigo-500/60 rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer transition-all shadow active:scale-95 group">
+                             :class="getOrderItemQty(product.id) > 0 ? 'border-orange-500 bg-orange-950/20' : 'border-slate-800 bg-slate-900 hover:border-orange-500/60'"
+                             class="relative border rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer transition-all shadow active:scale-95 group min-h-[104px]">
+                            <span x-show="getOrderItemQty(product.id) > 0"
+                                  class="absolute -top-2 -right-2 bg-orange-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-full shadow-lg border border-orange-300 font-mono"
+                                  x-text="getOrderItemQty(product.id) + 'x'"></span>
                             <div>
-                                <span class="text-[10px] bg-indigo-500/20 text-indigo-400 font-semibold px-2 py-0.5 rounded-full" x-text="product.category_name || 'Menú'"></span>
-                                <h3 class="text-sm font-semibold text-white mt-2 line-clamp-2 group-hover:text-indigo-400" x-text="product.name"></h3>
+                                <span class="text-[10px] bg-slate-800 text-orange-300 font-semibold px-2 py-0.5 rounded-full border border-slate-700" x-text="product.category_name || 'Menú'"></span>
+                                <h3 class="text-sm font-bold text-white mt-2 line-clamp-2 leading-snug group-hover:text-orange-300" x-text="product.name"></h3>
                             </div>
                             <div class="mt-3 flex items-center justify-between">
-                                <span class="text-sm font-bold text-emerald-400" x-text="'RD$' + parseFloat(product.sale_price).toFixed(2)"></span>
-                                <span class="w-8 h-8 rounded-xl bg-indigo-600/25 group-hover:bg-indigo-600 text-indigo-400 group-hover:text-white flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></span>
+                                <span class="text-sm font-extrabold text-emerald-400 font-mono" x-text="'RD$' + parseFloat(product.sale_price).toFixed(0)"></span>
+                                <span class="w-8 h-8 rounded-xl bg-orange-600/20 group-hover:bg-orange-600 text-orange-400 group-hover:text-white flex items-center justify-center text-xs transition-colors"><i class="fa-solid fa-plus"></i></span>
                             </div>
                         </div>
                     </template>
                 </div>
             </section>
 
-            <!-- Derecha: Armar / Agregar a Orden + Cuentas Abiertas -->
-            <section :class="mobileOrdersView !== 'menu' ? 'flex' : 'hidden lg:flex'" class="lg:col-span-5 xl:col-span-4 bg-slate-800 border-l border-slate-700 flex-col h-full min-h-0 overflow-hidden">
+            <!-- Barra Inferior Rápida en Móvil cuando hay ítems en la comanda -->
+            <div x-show="mobileOrdersView === 'menu' && orderForm.items.length > 0"
+                 class="lg:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-orange-500/40 p-3 z-30 flex items-center justify-between gap-3 shadow-2xl">
+                <div>
+                    <p class="text-[11px] text-orange-300 font-bold" x-text="(orderForm.table_or_customer || 'Sin mesa') + ' · ' + orderForm.items.reduce((s, i) => s + i.quantity, 0) + ' plato(s)'"></p>
+                    <p class="text-base font-extrabold text-emerald-400 font-mono" x-text="'RD$' + orderFormSubtotal.toFixed(2)"></p>
+                </div>
+                <button type="button" @click="mobileOrdersView = 'compose'; desktopOrdersTab = 'compose'"
+                        class="bg-orange-600 hover:bg-orange-500 text-white font-bold px-5 py-3 rounded-xl text-xs shadow-lg flex items-center space-x-2">
+                    <span>Ver Comanda</span><i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <!-- Derecha: Comanda Actual + Cuentas Abiertas -->
+            <section :class="mobileOrdersView !== 'menu' ? 'flex' : 'hidden lg:flex'" class="lg:col-span-5 xl:col-span-4 bg-slate-900 border-l border-slate-800 flex-col h-full min-h-0 overflow-hidden">
                 <!-- Tabs Derecha en Desktop -->
-                <div class="hidden lg:grid grid-cols-2 gap-1 p-2 bg-slate-900/90 border-b border-slate-700 shrink-0">
+                <div class="hidden lg:grid grid-cols-2 gap-1.5 p-2.5 bg-slate-950/70 border-b border-slate-800 shrink-0">
                     <button type="button" @click="desktopOrdersTab = 'compose'"
-                            :class="desktopOrdersTab === 'compose' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'"
+                            :class="desktopOrdersTab === 'compose' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white'"
                             class="py-2 rounded-xl text-xs font-bold transition-all">
-                        <i class="fa-solid fa-pen-to-square mr-1"></i>
-                        <span x-text="editingOrderId ? 'Agregando a #' + editingOrderId : 'Nueva Orden (' + orderForm.items.reduce((s, i) => s + i.quantity, 0) + ')'"></span>
+                        <i class="fa-solid fa-receipt mr-1"></i>
+                        <span x-text="editingOrderId ? 'Agregando a #' + editingOrderId : 'Comanda (' + orderForm.items.reduce((s, i) => s + i.quantity, 0) + ')'"></span>
                     </button>
                     <button type="button" @click="desktopOrdersTab = 'active'; loadOrders()"
-                            :class="desktopOrdersTab === 'active' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'"
+                            :class="desktopOrdersTab === 'active' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white'"
                             class="py-2 rounded-xl text-xs font-bold transition-all">
                         <i class="fa-solid fa-bell-concierge mr-1"></i>
-                        <span>Cuentas Abiertas (<span x-text="ordersList.length"></span>)</span>
+                        <span>Abiertas (<span x-text="ordersList.length"></span>)</span>
                     </button>
                 </div>
 
                 <!-- Panel Componer / Agregar a Orden -->
                 <div x-show="desktopOrdersTab === 'compose'"
                      class="flex-1 min-h-0 flex flex-col overflow-hidden">
-                    <div class="p-3.5 border-b border-slate-700 space-y-2.5 shrink-0">
+                    <div class="p-3.5 border-b border-slate-800 space-y-2.5 shrink-0">
                         <div class="flex justify-between items-center">
                             <h2 class="font-bold text-sm text-white flex items-center space-x-2">
-                                <i class="fa-solid fa-bell-concierge text-indigo-400"></i>
-                                <span x-text="editingOrderId ? 'Agregar platos a Orden #' + editingOrderId : 'Nueva Orden'"></span>
+                                <i class="fa-solid fa-pizza-slice text-orange-400"></i>
+                                <span x-text="editingOrderId ? 'Agregar platos a #' + editingOrderId : 'Nueva Comanda'"></span>
                             </h2>
                             <div class="flex items-center space-x-2">
                                 <button x-show="editingOrderId" type="button" @click="editingOrderId = null; orderForm = { order_type: 'mesa', table_or_customer: '', notes: '', items: [] }" class="text-xs text-amber-400 hover:text-amber-300 font-semibold">Cancelar edición</button>
-                                <button type="button" @click="orderForm.items = []; orderForm.notes = ''" class="text-xs text-rose-400 hover:text-rose-300">Vaciar</button>
+                                <button type="button" @click="orderForm.items = []; orderForm.notes = ''" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">Vaciar</button>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2" x-show="!editingOrderId">
                             <input type="text" x-model="orderForm.table_or_customer" placeholder="Mesa o Cliente *"
-                                   class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-semibold">
-                            <select x-model="orderForm.order_type" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                   class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500 font-semibold">
+                            <select x-model="orderForm.order_type" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500">
                                 <option value="mesa">🍽️ Mesa</option>
                                 <option value="llevar">🛍️ Para Llevar</option>
                                 <option value="delivery">🛵 Delivery</option>
@@ -520,40 +556,40 @@
                             <span x-text="'Orden #' + editingOrderId"></span>
                         </div>
                         <input type="text" x-model="orderForm.notes" placeholder="Notas para cocina (sin cebolla, bien cocida...)"
-                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                               class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
                     </div>
 
                     <!-- Lista de ítems en composición -->
-                    <div class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5 divide-y divide-slate-700/60">
+                    <div class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5 divide-y divide-slate-800">
                         <template x-for="(item, idx) in orderForm.items" :key="idx">
                             <div class="pt-2.5 first:pt-0 space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-semibold text-white truncate flex-1" x-text="item.name"></span>
+                                    <span class="text-xs font-bold text-white truncate flex-1" x-text="item.name"></span>
                                     <div class="flex items-center space-x-1">
-                                        <button type="button" @click="updateOrderItemQty(idx, -1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-white">-</button>
-                                        <span class="w-7 text-center text-xs font-bold text-indigo-400 font-mono" x-text="item.quantity"></span>
-                                        <button type="button" @click="updateOrderItemQty(idx, 1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-white">+</button>
+                                        <button type="button" @click="updateOrderItemQty(idx, -1)" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-bold text-white">-</button>
+                                        <span class="w-7 text-center text-xs font-extrabold text-orange-400 font-mono" x-text="item.quantity"></span>
+                                        <button type="button" @click="updateOrderItemQty(idx, 1)" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-bold text-white">+</button>
                                     </div>
-                                    <span class="text-xs font-bold text-emerald-400 w-16 text-right font-mono" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(0)"></span>
+                                    <span class="text-xs font-extrabold text-emerald-400 w-16 text-right font-mono" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(0)"></span>
                                 </div>
                                 <input type="text" x-model="item.item_notes" placeholder="Nota del plato (opcional)"
-                                       class="w-full bg-slate-900/70 border border-slate-700/80 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 focus:outline-none focus:border-indigo-500">
+                                       class="w-full bg-slate-800/70 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300 focus:outline-none focus:border-orange-500">
                             </div>
                         </template>
                         <div x-show="orderForm.items.length === 0" class="h-full flex flex-col items-center justify-center text-slate-500 py-8 text-xs">
-                            <i class="fa-solid fa-utensils text-3xl mb-2 text-slate-600"></i>
+                            <i class="fa-solid fa-utensils text-3xl mb-2 text-slate-700"></i>
                             <p>Selecciona una mesa y toca los platos del menú</p>
                         </div>
                     </div>
 
                     <!-- Footer Enviar -->
-                    <div class="p-3.5 border-t border-slate-700 bg-slate-900/60 space-y-2.5 shrink-0">
+                    <div class="p-3.5 border-t border-slate-800 bg-slate-950/60 space-y-2.5 shrink-0">
                         <div class="flex justify-between items-center text-sm font-bold">
-                            <span class="text-slate-400">Subtotal Estimado:</span>
-                            <span class="text-emerald-400 font-mono text-base" x-text="'RD$' + orderFormSubtotal.toFixed(2)"></span>
+                            <span class="text-slate-400">Total Estimado:</span>
+                            <span class="text-emerald-400 font-mono text-lg" x-text="'RD$' + orderFormSubtotal.toFixed(2)"></span>
                         </div>
                         <button type="button" @click="submitKitchenOrder()" :disabled="orderForm.items.length === 0"
-                                class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all text-sm">
+                                class="w-full bg-orange-600 hover:bg-orange-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-orange-600/20 transition-all text-sm">
                             <i class="fa-solid fa-paper-plane mr-2"></i>
                             <span x-text="editingOrderId ? 'Agregar Platos a la Orden #' + editingOrderId : 'Enviar Orden a Cocina'"></span>
                         </button>
@@ -565,56 +601,60 @@
                      class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
                     <div class="flex justify-between items-center">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Órdenes en Curso</h3>
-                        <button type="button" @click="loadOrders()" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold"><i class="fa-solid fa-rotate mr-1"></i>Actualizar</button>
+                        <button type="button" @click="loadOrders()" class="text-xs text-orange-400 hover:text-orange-300 font-semibold"><i class="fa-solid fa-rotate mr-1"></i>Actualizar</button>
                     </div>
                     <template x-for="ord in ordersList" :key="ord.id">
-                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3.5 space-y-2.5 shadow">
-                            <div class="flex justify-between items-start gap-2">
+                        <div class="bg-slate-800/90 border rounded-2xl overflow-hidden shadow-lg"
+                             :class="ord.status === 'ready' ? 'border-emerald-500/60' : (ord.status === 'preparing' ? 'border-sky-500/50' : 'border-amber-500/40')">
+                            <div class="px-3.5 py-2.5 flex justify-between items-center"
+                                 :class="ord.status === 'ready' ? 'bg-emerald-500/15' : (ord.status === 'preparing' ? 'bg-sky-500/15' : 'bg-amber-500/15')">
                                 <div>
-                                    <div class="flex items-center space-x-1.5">
-                                        <span class="font-mono text-xs font-bold text-indigo-400" x-text="'#' + ord.id"></span>
-                                        <span class="text-sm font-bold text-white" x-text="ord.table_or_customer"></span>
+                                    <div class="flex items-center space-x-2">
+                                        <span class="font-mono text-xs font-extrabold text-white bg-slate-900/70 px-2 py-0.5 rounded-lg" x-text="'#' + ord.id"></span>
+                                        <span class="text-sm font-extrabold text-white" x-text="ord.table_or_customer"></span>
                                     </div>
-                                    <p class="text-[10px] text-slate-400 uppercase" x-text="ord.order_type + ' · ' + (ord.created_at || '').slice(11, 16) + ' (' + getOrderElapsedMinutes(ord.created_at) + ' min)'"></p>
+                                    <p class="text-[10px] text-slate-300 uppercase mt-0.5" x-text="ord.order_type + ' · ' + (ord.created_at || '').slice(11, 16) + ' (' + getOrderElapsedMinutes(ord.created_at) + ' min)'"></p>
                                 </div>
                                 <span :class="{
-                                        'bg-amber-500/20 text-amber-300 border-amber-500/40': ord.status === 'pending',
-                                        'bg-sky-500/20 text-sky-300 border-sky-500/40': ord.status === 'preparing',
-                                        'bg-emerald-500/20 text-emerald-300 border-emerald-500/40': ord.status === 'ready'
+                                        'bg-amber-500 text-slate-950': ord.status === 'pending',
+                                        'bg-sky-500 text-slate-950': ord.status === 'preparing',
+                                        'bg-emerald-500 text-slate-950': ord.status === 'ready'
                                       }"
-                                      class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase"
-                                      x-text="ord.status === 'pending' ? 'Pendiente' : (ord.status === 'preparing' ? 'Preparando' : 'Lista')">
+                                      class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase"
+                                      x-text="ord.status === 'pending' ? 'Pendiente' : (ord.status === 'preparing' ? 'En Horno' : 'Lista')">
                                 </span>
                             </div>
-                            <ul class="text-xs text-slate-300 space-y-1 border-t border-slate-800 pt-2">
-                                <template x-for="it in ord.items" :key="it.id">
-                                    <li class="flex justify-between">
-                                        <span>
-                                            <span class="font-bold text-white" x-text="parseFloat(it.quantity) + 'x'"></span>
-                                            <span x-text="it.product_name"></span>
-                                            <span x-show="it.item_notes" class="text-[11px] text-amber-300 italic" x-text="' (' + it.item_notes + ')'"></span>
-                                        </span>
-                                        <span class="font-mono text-slate-400" x-text="'RD$' + (it.quantity * it.unit_price).toFixed(0)"></span>
-                                    </li>
-                                </template>
-                            </ul>
-                            <p x-show="ord.notes" class="text-[11px] text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-lg" x-text="'Nota: ' + ord.notes"></p>
-                            <div class="flex flex-wrap justify-between items-center gap-1.5 pt-1 border-t border-slate-800">
-                                <span class="text-xs font-bold text-emerald-400 font-mono"
-                                      x-text="'Sub: RD$' + (ord.items || []).reduce((s, it) => s + (it.quantity * it.unit_price), 0).toFixed(2)"></span>
-                                <div class="flex flex-wrap gap-1.5">
-                                    <button type="button" @click="startAddingToOrder(ord)" class="text-[11px] bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white px-2.5 py-1 rounded-lg font-semibold transition-colors">
-                                        <i class="fa-solid fa-plus mr-1"></i>Agregar
-                                    </button>
-                                    <button type="button" @click="printOrderSlip(ord)" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg transition-colors" title="Imprimir Pre-cuenta / Comanda">
-                                        <i class="fa-solid fa-print"></i>
-                                    </button>
-                                    <button x-show="ord.status === 'pending'" type="button" @click="cancelOrder(ord.id)" class="text-[11px] bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white px-2.5 py-1 rounded-lg transition-colors">
-                                        <i class="fa-solid fa-xmark"></i>
-                                    </button>
-                                    <button x-show="isTabAllowed('pos')" type="button" @click="sendOrderToPos(ord)" class="text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1 rounded-lg transition-colors">
-                                        <i class="fa-solid fa-cash-register mr-1"></i>Cobrar
-                                    </button>
+                            <div class="p-3.5 space-y-2.5">
+                                <ul class="text-xs text-slate-200 space-y-1.5">
+                                    <template x-for="it in ord.items" :key="it.id">
+                                        <li class="flex justify-between">
+                                            <span>
+                                                <span class="font-extrabold text-orange-400 font-mono mr-1" x-text="parseFloat(it.quantity) + 'x'"></span>
+                                                <span x-text="it.product_name"></span>
+                                                <span x-show="it.item_notes" class="text-[11px] text-amber-300 italic" x-text="' (' + it.item_notes + ')'"></span>
+                                            </span>
+                                            <span class="font-mono text-slate-400" x-text="'RD$' + (it.quantity * it.unit_price).toFixed(0)"></span>
+                                        </li>
+                                    </template>
+                                </ul>
+                                <p x-show="ord.notes" class="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 rounded-lg" x-text="'Nota: ' + ord.notes"></p>
+                                <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-700/70">
+                                    <span class="text-sm font-extrabold text-emerald-400 font-mono"
+                                          x-text="'RD$' + (ord.items || []).reduce((s, it) => s + (it.quantity * it.unit_price), 0).toFixed(2)"></span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" @click="startAddingToOrder(ord)" class="text-xs bg-orange-600/20 hover:bg-orange-600 text-orange-300 hover:text-white px-3 py-1.5 rounded-xl font-bold transition-colors">
+                                            <i class="fa-solid fa-plus mr-1"></i>Agregar
+                                        </button>
+                                        <button type="button" @click="printOrderSlip(ord)" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-xl transition-colors" title="Imprimir Pre-cuenta / Comanda">
+                                            <i class="fa-solid fa-print"></i>
+                                        </button>
+                                        <button x-show="ord.status === 'pending'" type="button" @click="cancelOrder(ord.id)" class="text-xs bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white px-3 py-1.5 rounded-xl transition-colors">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                        <button x-show="isTabAllowed('pos')" type="button" @click="sendOrderToPos(ord)" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-xl transition-colors shadow">
+                                            <i class="fa-solid fa-cash-register mr-1"></i>Cobrar
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -625,158 +665,164 @@
         </div>
     </main>
 
-    <!-- ==================== MÓDULO EXTRA 2: COCINA (KDS) ==================== -->
-    <main x-show="currentUser && activeTab === 'kitchen'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50 space-y-5">
-        <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3">
-            <div>
-                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-fire-burner text-amber-400"></i>
-                    <span>Pantalla de Cocina (KDS)</span>
-                </h2>
-                <p class="text-xs text-slate-400">Actualización automática cada 8s con alerta sonora y control de tiempos de espera.</p>
+    <!-- ==================== MÓDULO EXTRA 2: COCINA (KDS - PANTALLA TÁCTIL) ==================== -->
+    <main x-show="currentUser && activeTab === 'kitchen'" class="flex-1 min-h-0 flex flex-col p-3 sm:p-5 overflow-y-auto bg-slate-950/70 space-y-4">
+        <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3 bg-slate-900 border border-slate-800 p-3.5 sm:p-4 rounded-2xl shadow-lg">
+            <div class="flex items-center space-x-3">
+                <span class="w-10 h-10 rounded-xl bg-orange-600/20 border border-orange-500/40 text-orange-400 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-fire-burner"></i>
+                </span>
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-white">Cocina KDS</h2>
+                    <p class="text-[11px] text-slate-400">Refresco automático cada 8s · Toca para avanzar cada comanda</p>
+                </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <!-- Filtro por Tipo -->
                 <div class="flex bg-slate-800 border border-slate-700 rounded-xl p-1 text-xs">
-                    <button @click="kitchenTypeFilter = 'all'" :class="kitchenTypeFilter === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-400'" class="px-3 py-1 rounded-lg font-semibold">Todas</button>
-                    <button @click="kitchenTypeFilter = 'mesa'" :class="kitchenTypeFilter === 'mesa' ? 'bg-indigo-600 text-white' : 'text-slate-400'" class="px-3 py-1 rounded-lg font-semibold">Mesas</button>
-                    <button @click="kitchenTypeFilter = 'llevar'" :class="kitchenTypeFilter === 'llevar' ? 'bg-indigo-600 text-white' : 'text-slate-400'" class="px-3 py-1 rounded-lg font-semibold">Llevar</button>
-                    <button @click="kitchenTypeFilter = 'delivery'" :class="kitchenTypeFilter === 'delivery' ? 'bg-indigo-600 text-white' : 'text-slate-400'" class="px-3 py-1 rounded-lg font-semibold">Delivery</button>
+                    <button @click="kitchenTypeFilter = 'all'" :class="kitchenTypeFilter === 'all' ? 'bg-orange-600 text-white shadow' : 'text-slate-400'" class="px-3 py-1.5 rounded-lg font-bold">Todas</button>
+                    <button @click="kitchenTypeFilter = 'mesa'" :class="kitchenTypeFilter === 'mesa' ? 'bg-orange-600 text-white shadow' : 'text-slate-400'" class="px-3 py-1.5 rounded-lg font-bold">Mesas</button>
+                    <button @click="kitchenTypeFilter = 'llevar'" :class="kitchenTypeFilter === 'llevar' ? 'bg-orange-600 text-white shadow' : 'text-slate-400'" class="px-3 py-1.5 rounded-lg font-bold">Llevar</button>
+                    <button @click="kitchenTypeFilter = 'delivery'" :class="kitchenTypeFilter === 'delivery' ? 'bg-orange-600 text-white shadow' : 'text-slate-400'" class="px-3 py-1.5 rounded-lg font-bold">Delivery</button>
                 </div>
                 <button type="button" @click="kitchenSoundEnabled = !kitchenSoundEnabled"
                         :class="kitchenSoundEnabled ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-400 border-slate-700'"
-                        class="border text-xs font-semibold px-3 py-2 rounded-xl flex items-center space-x-1.5">
+                        class="border text-xs font-bold px-3.5 py-2 rounded-xl flex items-center space-x-1.5">
                     <i :class="kitchenSoundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark'"></i>
                     <span x-text="kitchenSoundEnabled ? 'Sonido ON' : 'Silencio'"></span>
                 </button>
-                <button type="button" @click="loadOrders()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center space-x-2">
+                <button type="button" @click="loadOrders()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center space-x-1.5">
                     <i class="fa-solid fa-rotate"></i><span>Actualizar</span>
                 </button>
             </div>
         </div>
 
         <!-- Tabs en Móvil/Tablet para Cocina -->
-        <div class="lg:hidden grid grid-cols-3 gap-2 bg-slate-800 p-1.5 rounded-2xl border border-slate-700 text-xs">
-            <button @click="mobileKitchenTab = 'pending'" :class="mobileKitchenTab === 'pending' ? 'bg-amber-600 text-white' : 'text-slate-400'" class="py-2 rounded-xl font-bold">
-                Pendientes (<span x-text="filteredKitchenOrders('pending').length"></span>)
+        <div class="lg:hidden grid grid-cols-3 gap-2 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 text-xs">
+            <button @click="mobileKitchenTab = 'pending'" :class="mobileKitchenTab === 'pending' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400'" class="py-2.5 rounded-xl font-extrabold">
+                Nuevas (<span x-text="filteredKitchenOrders('pending').length"></span>)
             </button>
-            <button @click="mobileKitchenTab = 'preparing'" :class="mobileKitchenTab === 'preparing' ? 'bg-sky-600 text-white' : 'text-slate-400'" class="py-2 rounded-xl font-bold">
-                Preparando (<span x-text="filteredKitchenOrders('preparing').length"></span>)
+            <button @click="mobileKitchenTab = 'preparing'" :class="mobileKitchenTab === 'preparing' ? 'bg-sky-500 text-slate-950 shadow' : 'text-slate-400'" class="py-2.5 rounded-xl font-extrabold">
+                En Horno (<span x-text="filteredKitchenOrders('preparing').length"></span>)
             </button>
-            <button @click="mobileKitchenTab = 'ready'" :class="mobileKitchenTab === 'ready' ? 'bg-emerald-600 text-white' : 'text-slate-400'" class="py-2 rounded-xl font-bold">
+            <button @click="mobileKitchenTab = 'ready'" :class="mobileKitchenTab === 'ready' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-400'" class="py-2.5 rounded-xl font-extrabold">
                 Listas (<span x-text="filteredKitchenOrders('ready').length"></span>)
             </button>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1 min-h-0">
             <!-- Columna 1: Pendientes -->
-            <div :class="mobileKitchenTab === 'pending' ? 'flex' : 'hidden lg:flex'" class="bg-slate-800/70 border border-amber-500/30 rounded-2xl p-4 flex-col space-y-3">
-                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-                    <h3 class="font-bold text-sm text-amber-400 uppercase tracking-wider"><i class="fa-solid fa-clock mr-1.5"></i>Pendientes</h3>
-                    <span class="bg-amber-500/20 text-amber-300 text-xs font-bold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('pending').length"></span>
+            <div :class="mobileKitchenTab === 'pending' ? 'flex' : 'hidden lg:flex'" class="bg-slate-900/80 border border-amber-500/30 rounded-2xl p-3.5 flex-col space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                    <h3 class="font-extrabold text-xs text-amber-400 uppercase tracking-wider flex items-center space-x-1.5"><i class="fa-solid fa-clock"></i><span>Nuevas / Pendientes</span></h3>
+                    <span class="bg-amber-500 text-slate-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('pending').length"></span>
                 </div>
                 <template x-for="ord in filteredKitchenOrders('pending')" :key="'k-pend-' + ord.id">
-                    <div class="bg-slate-900 border-2 rounded-2xl p-4 space-y-3 shadow-lg"
-                         :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'border-rose-500/70' : (getOrderElapsedMinutes(ord.created_at) >= 10 ? 'border-amber-500/60' : 'border-slate-700')">
-                        <div class="flex justify-between items-start gap-2">
+                    <div class="bg-slate-900 border-2 rounded-2xl overflow-hidden shadow-xl"
+                         :class="getOrderElapsedMinutes(ord.created_at) >= 15 ? 'border-rose-500' : 'border-amber-500/60'">
+                        <div class="px-4 py-2.5 flex justify-between items-center"
+                             :class="getOrderElapsedMinutes(ord.created_at) >= 15 ? 'bg-rose-600/25' : 'bg-amber-500/15'">
                             <div>
-                                <span class="text-xs font-bold text-amber-400 font-mono uppercase" x-text="'Orden #' + ord.id + ' · ' + ord.order_type"></span>
-                                <h4 class="text-lg font-extrabold text-white" x-text="ord.table_or_customer"></h4>
-                                <p class="text-[11px] text-slate-400" x-text="'Tomada por: ' + (ord.waiter_name || 'Salón')"></p>
+                                <span class="text-[11px] font-extrabold text-amber-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                <h4 class="text-lg font-extrabold text-white leading-tight" x-text="ord.table_or_customer"></h4>
                             </div>
-                            <span :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'bg-rose-500 text-white animate-pulse' : (getOrderElapsedMinutes(ord.created_at) >= 10 ? 'bg-amber-500/25 text-amber-300' : 'bg-emerald-500/20 text-emerald-300')"
-                                  class="px-2.5 py-1 rounded-xl text-xs font-bold font-mono whitespace-nowrap"
+                            <span :class="getOrderElapsedMinutes(ord.created_at) >= 15 ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-950/70 text-amber-300'"
+                                  class="px-2.5 py-1 rounded-xl text-xs font-extrabold font-mono whitespace-nowrap"
                                   x-text="getOrderElapsedMinutes(ord.created_at) + ' min'"></span>
                         </div>
-                        <ul class="space-y-2 border-t border-slate-800 pt-2.5">
-                            <template x-for="it in ord.items" :key="it.id">
-                                <li class="text-slate-100 flex items-start gap-2">
-                                    <span class="bg-amber-500/20 text-amber-300 font-extrabold font-mono px-2 py-0.5 rounded-lg text-sm" x-text="parseFloat(it.quantity) + 'x'"></span>
-                                    <div class="flex-1">
-                                        <span class="font-bold text-base leading-tight" x-text="it.product_name"></span>
-                                        <div x-show="it.item_notes" class="text-xs text-amber-300 font-semibold mt-0.5" x-text="'↳ ' + it.item_notes"></div>
-                                    </div>
-                                </li>
-                            </template>
-                        </ul>
-                        <p x-show="ord.notes" class="text-xs text-amber-200 bg-amber-500/15 border border-amber-500/30 p-2.5 rounded-xl font-semibold" x-text="'Nota: ' + ord.notes"></p>
-                        <button type="button" @click="updateOrderStatus(ord.id, 'preparing')"
-                                class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-xl text-sm transition-all shadow">
-                            <i class="fa-solid fa-fire mr-1.5"></i>Empezar a Preparar
-                        </button>
+                        <div class="p-4 space-y-3">
+                            <ul class="space-y-2">
+                                <template x-for="it in ord.items" :key="it.id">
+                                    <li class="text-slate-100 flex items-start gap-2.5">
+                                        <span class="bg-amber-500 text-slate-950 font-extrabold font-mono px-2 py-0.5 rounded-lg text-sm shrink-0" x-text="parseFloat(it.quantity) + 'x'"></span>
+                                        <div class="flex-1">
+                                            <span class="font-bold text-base leading-snug block" x-text="it.product_name"></span>
+                                            <span x-show="it.item_notes" class="text-xs text-amber-300 font-semibold block mt-0.5" x-text="'↳ ' + it.item_notes"></span>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                            <p x-show="ord.notes" class="text-xs text-amber-100 bg-amber-500/20 border border-amber-500/40 p-2.5 rounded-xl font-bold" x-text="'📝 ' + ord.notes"></p>
+                            <button type="button" @click="updateOrderStatus(ord.id, 'preparing')"
+                                    class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition-all shadow-lg active:scale-95">
+                                <i class="fa-solid fa-fire mr-1.5"></i>Pasar al Horno / Preparar
+                            </button>
+                        </div>
                     </div>
                 </template>
-                <div x-show="filteredKitchenOrders('pending').length === 0" class="text-center text-xs text-slate-500 py-8">Sin órdenes pendientes</div>
+                <div x-show="filteredKitchenOrders('pending').length === 0" class="text-center text-xs text-slate-500 py-10">Sin comandas nuevas</div>
             </div>
 
-            <!-- Columna 2: Preparando -->
-            <div :class="mobileKitchenTab === 'preparing' ? 'flex' : 'hidden lg:flex'" class="bg-slate-800/70 border border-sky-500/30 rounded-2xl p-4 flex-col space-y-3">
-                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-                    <h3 class="font-bold text-sm text-sky-400 uppercase tracking-wider"><i class="fa-solid fa-utensils mr-1.5"></i>Preparando</h3>
-                    <span class="bg-sky-500/20 text-sky-300 text-xs font-bold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('preparing').length"></span>
+            <!-- Columna 2: Preparando / En Horno -->
+            <div :class="mobileKitchenTab === 'preparing' ? 'flex' : 'hidden lg:flex'" class="bg-slate-900/80 border border-sky-500/30 rounded-2xl p-3.5 flex-col space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                    <h3 class="font-extrabold text-xs text-sky-400 uppercase tracking-wider flex items-center space-x-1.5"><i class="fa-solid fa-fire-flame-curved"></i><span>En Horno / Preparando</span></h3>
+                    <span class="bg-sky-500 text-slate-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('preparing').length"></span>
                 </div>
                 <template x-for="ord in filteredKitchenOrders('preparing')" :key="'k-prep-' + ord.id">
-                    <div class="bg-slate-900 border-2 rounded-2xl p-4 space-y-3 shadow-lg"
-                         :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'border-rose-500/70' : 'border-sky-500/40'">
-                        <div class="flex justify-between items-start gap-2">
+                    <div class="bg-slate-900 border-2 rounded-2xl overflow-hidden shadow-xl"
+                         :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'border-rose-500' : 'border-sky-500/60'">
+                        <div class="px-4 py-2.5 flex justify-between items-center bg-sky-500/15">
                             <div>
-                                <span class="text-xs font-bold text-sky-400 font-mono uppercase" x-text="'Orden #' + ord.id + ' · ' + ord.order_type"></span>
-                                <h4 class="text-lg font-extrabold text-white" x-text="ord.table_or_customer"></h4>
-                                <p class="text-[11px] text-slate-400" x-text="'Tomada por: ' + (ord.waiter_name || 'Salón')"></p>
+                                <span class="text-[11px] font-extrabold text-sky-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                <h4 class="text-lg font-extrabold text-white leading-tight" x-text="ord.table_or_customer"></h4>
                             </div>
-                            <span :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'bg-rose-500 text-white animate-pulse' : 'bg-sky-500/20 text-sky-300'"
-                                  class="px-2.5 py-1 rounded-xl text-xs font-bold font-mono whitespace-nowrap"
+                            <span :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-950/70 text-sky-300'"
+                                  class="px-2.5 py-1 rounded-xl text-xs font-extrabold font-mono whitespace-nowrap"
                                   x-text="getOrderElapsedMinutes(ord.created_at) + ' min'"></span>
                         </div>
-                        <ul class="space-y-2 border-t border-slate-800 pt-2.5">
-                            <template x-for="it in ord.items" :key="it.id">
-                                <li class="text-slate-100 flex items-start gap-2">
-                                    <span class="bg-sky-500/20 text-sky-300 font-extrabold font-mono px-2 py-0.5 rounded-lg text-sm" x-text="parseFloat(it.quantity) + 'x'"></span>
-                                    <div class="flex-1">
-                                        <span class="font-bold text-base leading-tight" x-text="it.product_name"></span>
-                                        <div x-show="it.item_notes" class="text-xs text-amber-300 font-semibold mt-0.5" x-text="'↳ ' + it.item_notes"></div>
-                                    </div>
-                                </li>
-                            </template>
-                        </ul>
-                        <p x-show="ord.notes" class="text-xs text-amber-200 bg-amber-500/15 border border-amber-500/30 p-2.5 rounded-xl font-semibold" x-text="'Nota: ' + ord.notes"></p>
-                        <button type="button" @click="updateOrderStatus(ord.id, 'ready')"
-                                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition-all shadow">
-                            <i class="fa-solid fa-check-double mr-1.5"></i>Marcar como Lista
-                        </button>
+                        <div class="p-4 space-y-3">
+                            <ul class="space-y-2">
+                                <template x-for="it in ord.items" :key="it.id">
+                                    <li class="text-slate-100 flex items-start gap-2.5">
+                                        <span class="bg-sky-500 text-slate-950 font-extrabold font-mono px-2 py-0.5 rounded-lg text-sm shrink-0" x-text="parseFloat(it.quantity) + 'x'"></span>
+                                        <div class="flex-1">
+                                            <span class="font-bold text-base leading-snug block" x-text="it.product_name"></span>
+                                            <span x-show="it.item_notes" class="text-xs text-amber-300 font-semibold block mt-0.5" x-text="'↳ ' + it.item_notes"></span>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                            <p x-show="ord.notes" class="text-xs text-amber-100 bg-amber-500/20 border border-amber-500/40 p-2.5 rounded-xl font-bold" x-text="'📝 ' + ord.notes"></p>
+                            <button type="button" @click="updateOrderStatus(ord.id, 'ready')"
+                                    class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition-all shadow-lg active:scale-95">
+                                <i class="fa-solid fa-check-double mr-1.5"></i>Marcar como Lista
+                            </button>
+                        </div>
                     </div>
                 </template>
-                <div x-show="filteredKitchenOrders('preparing').length === 0" class="text-center text-xs text-slate-500 py-8">Nada en preparación</div>
+                <div x-show="filteredKitchenOrders('preparing').length === 0" class="text-center text-xs text-slate-500 py-10">Nada en preparación</div>
             </div>
 
             <!-- Columna 3: Listas -->
-            <div :class="mobileKitchenTab === 'ready' ? 'flex' : 'hidden lg:flex'" class="bg-slate-800/70 border border-emerald-500/30 rounded-2xl p-4 flex-col space-y-3">
-                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-                    <h3 class="font-bold text-sm text-emerald-400 uppercase tracking-wider"><i class="fa-solid fa-bell mr-1.5"></i>Listas para Entregar</h3>
-                    <span class="bg-emerald-500/20 text-emerald-300 text-xs font-bold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('ready').length"></span>
+            <div :class="mobileKitchenTab === 'ready' ? 'flex' : 'hidden lg:flex'" class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-3.5 flex-col space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                    <h3 class="font-extrabold text-xs text-emerald-400 uppercase tracking-wider flex items-center space-x-1.5"><i class="fa-solid fa-bell"></i><span>Listas para Entregar</span></h3>
+                    <span class="bg-emerald-500 text-slate-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('ready').length"></span>
                 </div>
                 <template x-for="ord in filteredKitchenOrders('ready')" :key="'k-ready-' + ord.id">
-                    <div class="bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-4 space-y-3 shadow-lg">
-                        <div class="flex justify-between items-start gap-2">
+                    <div class="bg-slate-900 border-2 border-emerald-500/60 rounded-2xl overflow-hidden shadow-xl">
+                        <div class="px-4 py-2.5 flex justify-between items-center bg-emerald-500/15">
                             <div>
-                                <span class="text-xs font-bold text-emerald-400 font-mono uppercase" x-text="'Orden #' + ord.id + ' · ' + ord.order_type"></span>
-                                <h4 class="text-lg font-extrabold text-white" x-text="ord.table_or_customer"></h4>
-                                <p class="text-[11px] text-slate-400" x-text="'Tomada por: ' + (ord.waiter_name || 'Salón')"></p>
+                                <span class="text-[11px] font-extrabold text-emerald-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                <h4 class="text-lg font-extrabold text-white leading-tight" x-text="ord.table_or_customer"></h4>
                             </div>
-                            <span class="bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-xl text-xs font-bold">LISTA</span>
+                            <span class="bg-emerald-500 text-slate-950 px-2.5 py-1 rounded-xl text-xs font-extrabold">LISTA</span>
                         </div>
-                        <ul class="space-y-1.5 border-t border-slate-800 pt-2 text-sm text-slate-200">
-                            <template x-for="it in ord.items" :key="it.id">
-                                <li><span class="font-bold text-emerald-400 font-mono mr-1.5" x-text="parseFloat(it.quantity) + 'x'"></span><span class="font-semibold" x-text="it.product_name"></span></li>
-                            </template>
-                        </ul>
-                        <button x-show="isTabAllowed('pos')" type="button" @click="sendOrderToPos(ord)"
-                                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition-all">
-                            <i class="fa-solid fa-cash-register mr-1.5"></i>Pasar a Cobrar en POS
-                        </button>
+                        <div class="p-4 space-y-3">
+                            <ul class="space-y-1.5 text-sm text-slate-200">
+                                <template x-for="it in ord.items" :key="it.id">
+                                    <li><span class="font-extrabold text-emerald-400 font-mono mr-1.5" x-text="parseFloat(it.quantity) + 'x'"></span><span class="font-semibold" x-text="it.product_name"></span></li>
+                                </template>
+                            </ul>
+                            <button x-show="isTabAllowed('pos')" type="button" @click="sendOrderToPos(ord)"
+                                    class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3 rounded-xl text-xs transition-all shadow active:scale-95">
+                                <i class="fa-solid fa-cash-register mr-1.5"></i>Pasar a Cobrar en POS
+                            </button>
+                        </div>
                     </div>
                 </template>
-                <div x-show="filteredKitchenOrders('ready').length === 0" class="text-center text-xs text-slate-500 py-8">Sin órdenes listas pendientes de entrega</div>
+                <div x-show="filteredKitchenOrders('ready').length === 0" class="text-center text-xs text-slate-500 py-10">Sin órdenes listas pendientes</div>
             </div>
         </div>
     </main>
@@ -2640,8 +2686,11 @@
                 // Reportes
                 salesHistory: [],
 
-                // Órdenes (Camarera) y Cocina
+                // Órdenes (Camarera) y Cocina + PWA
                 ordersList: [],
+                showTablesMap: true,
+                deferredInstallPrompt: null,
+                canInstallPwa: false,
                 mobileOrdersView: 'menu',
                 desktopOrdersTab: 'compose',
                 editingOrderId: null,
@@ -2653,6 +2702,19 @@
                 orderCategoryFilter: 'all',
                 orderForm: { order_type: 'mesa', table_or_customer: '', notes: '', items: [] },
                 ordersPollTimer: null,
+
+                getOrderItemQty(productId) {
+                    const item = (this.orderForm.items || []).find(i => parseInt(i.id) === parseInt(productId));
+                    return item ? parseFloat(item.quantity) : 0;
+                },
+
+                async installPwaApp() {
+                    if (!this.deferredInstallPrompt) return;
+                    this.deferredInstallPrompt.prompt();
+                    await this.deferredInstallPrompt.userChoice;
+                    this.deferredInstallPrompt = null;
+                    this.canInstallPwa = false;
+                },
 
                 get orderFormSubtotal() {
                     return this.orderForm.items.reduce((sum, i) => sum + ((parseFloat(i.sale_price) || 0) * (parseFloat(i.quantity) || 0)), 0);
@@ -2715,6 +2777,18 @@
 
                 init() {
                     this.checkAuth();
+                    if ('serviceWorker' in navigator) {
+                        navigator.serviceWorker.register('sw.js').catch(() => {});
+                    }
+                    window.addEventListener('beforeinstallprompt', (e) => {
+                        e.preventDefault();
+                        this.deferredInstallPrompt = e;
+                        this.canInstallPwa = true;
+                    });
+                    window.addEventListener('appinstalled', () => {
+                        this.deferredInstallPrompt = null;
+                        this.canInstallPwa = false;
+                    });
                     this.ordersPollTimer = setInterval(() => {
                         if (this.currentUser && (this.activeTab === 'pos' || this.activeTab === 'kitchen' || this.activeTab === 'orders')) {
                             this.loadOrders();
