@@ -258,43 +258,42 @@
             </div>
 
             <!-- Encabezado Ticket Activo -->
-            <div class="px-4 py-2.5 border-b border-slate-700 flex justify-between items-center bg-slate-800/90 shrink-0">
-                <h2 class="font-bold text-sm sm:text-base flex items-center space-x-2">
-                    <i class="fa-solid fa-cart-shopping text-indigo-400"></i>
-                    <span x-text="currentTicket ? currentTicket.name : 'Ticket de Venta'"></span>
-                </h2>
-                <button @click="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors">
+            <div class="px-3.5 py-2 border-b border-slate-700 flex justify-between items-center bg-slate-800/90 shrink-0 gap-2">
+                <div class="flex items-center space-x-2 min-w-0">
+                    <i class="fa-solid fa-cart-shopping text-indigo-400 text-sm"></i>
+                    <span class="font-bold text-sm truncate" x-text="currentTicket ? currentTicket.name : 'Ticket de Venta'"></span>
+                    <span x-show="business.dgii_enabled == 0" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap">Ticket Comercial</span>
+                </div>
+                <button @click="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors shrink-0">
                     <i class="fa-solid fa-trash-can mr-1"></i> Vaciar
                 </button>
             </div>
 
-            <!-- Selector Cliente y Tipo e-CF -->
-            <div class="px-4 py-2.5 border-b border-slate-700 bg-slate-800/50 space-y-2 shrink-0">
-                <div>
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="block text-xs font-medium text-slate-400"><i class="fa-solid fa-user-shield text-indigo-400 mr-1"></i> Cliente (RNC / Cédula)</label>
-                        <button @click="openQuickCustomerModal()" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center space-x-1">
-                            <i class="fa-solid fa-plus text-[10px]"></i><span>Nuevo Cliente</span>
-                        </button>
+            <!-- Selector Cliente y Tipo e-CF (Compacto) -->
+            <div class="px-3.5 py-2 border-b border-slate-700 bg-slate-800/50 space-y-1.5 shrink-0">
+                <div class="grid gap-2" :class="selectedCustomer == 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'">
+                    <div>
+                        <div class="flex justify-between items-center mb-0.5">
+                            <label class="text-[11px] font-medium text-slate-400">Cliente (RNC/Cédula)</label>
+                            <button @click="openQuickCustomerModal()" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">+ Nuevo</button>
+                        </div>
+                        <select x-model="selectedCustomer" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-500 text-slate-200">
+                            <template x-for="cust in customers" :key="cust.id">
+                                <option :value="cust.id" x-text="cust.business_name + ' (' + cust.rnc_cedula + ')'"></option>
+                            </template>
+                        </select>
                     </div>
-                    <select x-model="selectedCustomer" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 text-slate-200">
-                        <template x-for="cust in customers" :key="cust.id">
-                            <option :value="cust.id" x-text="cust.business_name + ' (' + cust.rnc_cedula + ')'"></option>
-                        </template>
-                    </select>
-                </div>
-
-                <!-- Nombre rápido en Ticket sin registrar cliente -->
-                <div x-show="selectedCustomer == 1">
-                    <label class="block text-xs font-medium text-slate-400 mb-1"><i class="fa-solid fa-signature text-indigo-400 mr-1"></i> Nombre en Ticket (Opcional)</label>
-                    <input type="text" x-model="customerName" placeholder="Ej: Juan Pérez, Mesa 4, Delivery..."
-                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 text-slate-200 placeholder-slate-500">
+                    <div x-show="selectedCustomer == 1">
+                        <label class="block text-[11px] font-medium text-slate-400 mb-0.5">Nombre en Ticket</label>
+                        <input type="text" x-model="customerName" placeholder="Ej: Juan Pérez, Mesa 4..."
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-500 text-slate-200 placeholder-slate-500">
+                    </div>
                 </div>
 
                 <!-- Si DGII está activo, muestra selector e-CF -->
-                <div x-show="business.dgii_enabled == 1">
-                    <label class="block text-xs font-medium text-slate-400 mb-1"><i class="fa-solid fa-file-invoice text-indigo-400 mr-1"></i> Tipo Comprobante e-CF (DGII)</label>
-                    <select x-model="ecfType" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 text-slate-200">
+                <div x-show="business.dgii_enabled == 1" class="flex items-center gap-2">
+                    <label class="text-[11px] font-medium text-slate-400 whitespace-nowrap">e-CF:</label>
+                    <select x-model="ecfType" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-500 text-slate-200">
                         <option value="32">32 - Factura de Consumo e-CF</option>
                         <option value="31">31 - Factura de Crédito Fiscal e-CF</option>
                         <option value="34">34 - Nota de Crédito e-CF</option>
@@ -303,88 +302,77 @@
                         <option value="44">44 - Regímenes Especiales e-CF</option>
                     </select>
                 </div>
-
-                <!-- Si DGII está desactivado, muestra Ticket Comercial -->
-                <div x-show="business.dgii_enabled == 0" class="bg-slate-900/60 p-3 rounded-xl border border-slate-700 text-xs flex justify-between items-center">
-                    <span class="text-slate-400"><i class="fa-solid fa-receipt text-emerald-400 mr-1"></i> Comprobante: <b>Ticket Comercial / No Fiscal</b></span>
-                    <span class="bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded text-[10px] font-bold">Control Interno</span>
-                </div>
             </div>
 
-            <!-- Items Carrito -->
-            <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3 divide-y divide-slate-700/50">
+            <!-- Items Carrito (Amplio y legible) -->
+            <div class="flex-1 min-h-[180px] overflow-y-auto px-3.5 py-2 space-y-1.5 divide-y divide-slate-700/50">
                 <template x-for="(item, index) in cart" :key="index">
-                    <div class="pt-3 first:pt-0 flex items-center justify-between gap-3">
+                    <div class="pt-1.5 first:pt-0 flex items-center justify-between gap-2">
                         <div class="flex-1 min-w-0">
-                            <h4 class="text-sm font-medium text-slate-200 truncate" x-text="item.name"></h4>
-                            <p class="text-xs text-slate-400" x-text="'RD$' + parseFloat(item.sale_price).toFixed(2) + ' c/u (' + (item.sale_unit || 'Unidad') + ')'"></p>
+                            <h4 class="text-xs sm:text-sm font-semibold text-slate-100 truncate" x-text="item.name"></h4>
+                            <p class="text-[11px] text-slate-400" x-text="'RD$' + parseFloat(item.sale_price).toFixed(2) + ' c/u'"></p>
                         </div>
-                        <div class="flex items-center space-x-1.5">
-                            <button @click="updateQuantity(index, -1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-xs text-slate-300 transition-colors">
+                        <div class="flex items-center space-x-1">
+                            <button @click="updateQuantity(index, -1)" class="w-6 h-6 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-[11px] text-slate-300 transition-colors">
                                 <i class="fa-solid fa-minus"></i>
                             </button>
                             <input type="number" min="1" x-model.number="item.quantity" @input="validateCartQuantity(index)" @change="validateCartQuantity(index)"
-                                   class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 text-center font-bold text-sm text-indigo-400 focus:border-indigo-500 focus:outline-none font-mono shadow-inner">
-                            <button @click="updateQuantity(index, 1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-xs text-slate-300 transition-colors">
+                                   class="w-11 bg-slate-900 border border-slate-700 rounded-lg py-0.5 text-center font-bold text-xs text-indigo-400 focus:border-indigo-500 focus:outline-none font-mono">
+                            <button @click="updateQuantity(index, 1)" class="w-6 h-6 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-[11px] text-slate-300 transition-colors">
                                 <i class="fa-solid fa-plus"></i>
                             </button>
                         </div>
-                        <div class="text-right font-semibold text-sm text-emerald-400 w-20" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(2)"></div>
+                        <div class="text-right font-bold text-xs sm:text-sm text-emerald-400 w-18 font-mono" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(2)"></div>
                     </div>
                 </template>
-                <div x-show="cart.length === 0" class="h-full flex flex-col items-center justify-center text-slate-500 py-12">
-                    <i class="fa-solid fa-basket-shopping text-4xl mb-3 text-slate-600"></i>
-                    <p class="text-sm">El carrito está vacío</p>
-                    <p class="text-xs text-slate-600 mt-1">Escanea un código de barras para iniciar</p>
+                <div x-show="cart.length === 0" class="h-full flex flex-col items-center justify-center text-slate-500 py-8">
+                    <i class="fa-solid fa-basket-shopping text-3xl mb-2 text-slate-600"></i>
+                    <p class="text-xs">El carrito está vacío</p>
                 </div>
             </div>
 
-            <!-- Totales y Pago -->
-            <div class="p-3 sm:p-4 border-t border-slate-700 bg-slate-800/90 space-y-2.5 shrink-0">
-                <div class="space-y-1.5 text-sm">
-                    <div class="flex justify-between text-slate-400 text-xs">
-                        <span>Subtotal (Sin ITBIS)</span>
-                        <span x-text="'RD$' + subtotal.toFixed(2)"></span>
+            <!-- Totales y Pago (Compacto) -->
+            <div class="px-3.5 py-2.5 border-t border-slate-700 bg-slate-800/90 space-y-2 shrink-0">
+                <div class="space-y-1">
+                    <div class="flex justify-between text-slate-400 text-[11px]">
+                        <span>Sub: <strong class="text-slate-200 font-mono" x-text="'RD$' + subtotal.toFixed(2)"></strong></span>
+                        <span>ITBIS incl.: <strong class="text-slate-200 font-mono" x-text="'RD$' + taxTotal.toFixed(2)"></strong></span>
                     </div>
-                    <div class="flex justify-between text-slate-400 text-xs">
-                        <span>ITBIS (Incluido en precios)</span>
-                        <span x-text="'RD$' + taxTotal.toFixed(2)"></span>
-                    </div>
-                    <label class="flex items-center justify-between text-xs cursor-pointer bg-slate-900/70 hover:bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 transition-colors">
+                    <label class="flex items-center justify-between text-[11px] cursor-pointer bg-slate-900/70 hover:bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1 transition-colors">
                         <span class="flex items-center space-x-2 text-slate-300">
                             <input type="checkbox" x-model="includeTip" class="rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-amber-500">
                             <span>Propina Legal (10% opcional)</span>
                         </span>
                         <span class="font-mono font-semibold" :class="includeTip ? 'text-amber-400' : 'text-slate-500'" x-text="'RD$' + tipAmount.toFixed(2)"></span>
                     </label>
-                    <div class="flex justify-between text-lg font-bold text-white pt-2 border-t border-slate-700">
+                    <div class="flex justify-between items-center text-base sm:text-lg font-bold text-white pt-1 border-t border-slate-700">
                         <span>Total a Pagar</span>
-                        <span class="text-emerald-400" x-text="'RD$' + total.toFixed(2)"></span>
+                        <span class="text-emerald-400 font-mono" x-text="'RD$' + total.toFixed(2)"></span>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-5 gap-1.5 pt-1">
-                    <button @click="paymentMethod = 'cash'" :class="paymentMethod === 'cash' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
-                        <i class="fa-solid fa-money-bill-wave mb-1 text-sm"></i> Efectivo
+                <div class="grid grid-cols-5 gap-1">
+                    <button @click="paymentMethod = 'cash'" :class="paymentMethod === 'cash' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-money-bill-wave mb-0.5 text-xs"></i> Efectivo
                     </button>
-                    <button @click="paymentMethod = 'card'" :class="paymentMethod === 'card' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
-                        <i class="fa-solid fa-credit-card mb-1 text-sm"></i> Tarjeta
+                    <button @click="paymentMethod = 'card'" :class="paymentMethod === 'card' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-credit-card mb-0.5 text-xs"></i> Tarjeta
                     </button>
-                    <button @click="paymentMethod = 'transfer'" :class="paymentMethod === 'transfer' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
-                        <i class="fa-solid fa-mobile-screen mb-1 text-sm"></i> Transfer
+                    <button @click="paymentMethod = 'transfer'" :class="paymentMethod === 'transfer' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-mobile-screen mb-0.5 text-xs"></i> Transfer
                     </button>
-                    <button @click="paymentMethod = 'credit'" :class="paymentMethod === 'credit' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
-                        <i class="fa-solid fa-file-invoice mb-1 text-sm"></i> Crédito
+                    <button @click="paymentMethod = 'credit'" :class="paymentMethod === 'credit' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-file-invoice mb-0.5 text-xs"></i> Crédito
                     </button>
-                    <button @click="paymentMethod = 'mixed'" :class="paymentMethod === 'mixed' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-2 rounded-xl text-[11px] font-semibold border transition-all flex flex-col items-center justify-center">
-                        <i class="fa-solid fa-layer-group mb-1 text-sm"></i> Mixto
+                    <button @click="paymentMethod = 'mixed'" :class="paymentMethod === 'mixed' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-layer-group mb-0.5 text-xs"></i> Mixto
                     </button>
                 </div>
 
                 <button @click="checkout()" :disabled="cart.length === 0 || loading"
-                        class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center space-x-2 text-base">
-                    <span x-show="!loading"><i class="fa-solid fa-check-to-slot mr-2"></i> <span x-text="business.dgii_enabled == 1 ? 'Procesar Venta & e-CF' : 'Procesar Venta & Imprimir Ticket'"></span></span>
-                    <span x-show="loading"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Procesando Venta...</span>
+                        class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-2.5 rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center space-x-2 text-sm">
+                    <span x-show="!loading"><i class="fa-solid fa-check-to-slot mr-1.5"></i> <span x-text="business.dgii_enabled == 1 ? 'Procesar Venta & e-CF' : 'Procesar Venta & Imprimir Ticket'"></span></span>
+                    <span x-show="loading"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Procesando Venta...</span>
                 </button>
             </div>
         </section>
