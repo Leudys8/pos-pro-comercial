@@ -91,7 +91,9 @@ try {
         }
 
         $qty = (float)$item['quantity'];
-        $grossUnitPrice = (float)$product['sale_price'];
+        $useWholesale = !empty($item['use_wholesale']);
+        $hasWholesale = $product['wholesale_price'] !== null && (float)$product['wholesale_price'] > 0;
+        $grossUnitPrice = ($useWholesale && $hasWholesale) ? (float)$product['wholesale_price'] : (float)$product['sale_price'];
         $itemGross = round($grossUnitPrice * $qty, 2);
         $itemTaxRate = isset($product['tax_rate']) ? (float)$product['tax_rate'] : 18.00;
         // El precio registrado en inventario ya incluye ITBIS: se extrae la base imponible y el impuesto

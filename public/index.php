@@ -310,7 +310,16 @@
                     <div class="pt-1.5 first:pt-0 flex items-center justify-between gap-2">
                         <div class="flex-1 min-w-0">
                             <h4 class="text-xs sm:text-sm font-semibold text-slate-100 truncate" x-text="item.name"></h4>
-                            <p class="text-[11px] text-slate-400" x-text="'RD$' + parseFloat(item.sale_price).toFixed(2) + ' c/u'"></p>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <p class="text-[11px] text-slate-400" x-text="'RD$' + parseFloat(item.sale_price).toFixed(2) + ' c/u'"></p>
+                                <button x-show="item.wholesale_price && parseFloat(item.wholesale_price) > 0"
+                                        type="button" @click="toggleItemWholesale(index)"
+                                        :class="item.use_wholesale ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-amber-300'"
+                                        class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold transition-colors"
+                                        title="Cambiar entre Precio Normal y Mayoreo">
+                                    <span x-text="item.use_wholesale ? 'Mayoreo' : 'Normal'"></span>
+                                </button>
+                            </div>
                         </div>
                         <div class="flex items-center space-x-1">
                             <button @click="updateQuantity(index, -1)" class="w-6 h-6 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-[11px] text-slate-300 transition-colors">
@@ -3083,6 +3092,9 @@
                             id: it.product_id,
                             name: it.product_name,
                             sale_price: parseFloat(it.unit_price || prod.sale_price || 0),
+                            retail_price: parseFloat(prod.sale_price || it.unit_price || 0),
+                            wholesale_price: prod.wholesale_price ? parseFloat(prod.wholesale_price) : null,
+                            use_wholesale: false,
                             sale_unit: prod.sale_unit || 'Unidad',
                             product_type: prod.product_type || 'prepared',
                             tax_rate: prod.tax_rate !== undefined ? prod.tax_rate : 18,
@@ -3491,8 +3503,21 @@
                             this.showScanNotification(`Stock máximo alcanzado para "${product.name}"`);
                         }
                     } else {
-                        this.cart.push({ ...product, quantity: 1 });
+                        this.cart.push({
+                            ...product,
+                            retail_price: parseFloat(product.sale_price),
+                            wholesale_price: product.wholesale_price ? parseFloat(product.wholesale_price) : null,
+                            use_wholesale: false,
+                            quantity: 1
+                        });
                     }
+                },
+
+                toggleItemWholesale(index) {
+                    const item = this.cart[index];
+                    if (!item || !item.wholesale_price || parseFloat(item.wholesale_price) <= 0) return;
+                    item.use_wholesale = !item.use_wholesale;
+                    item.sale_price = item.use_wholesale ? parseFloat(item.wholesale_price) : parseFloat(item.retail_price);
                 },
 
                 validateCartQuantity(index) {
@@ -3615,7 +3640,7 @@
                                 payments: paymentsPayload,
                                 ecf_type: this.business.dgii_enabled == 1 ? this.ecfType : 'TICKET',
                                 include_tip: this.includeTip,
-                                items: this.cart.map(i => ({ id: i.id, quantity: i.quantity, sale_price: i.sale_price, name: i.name }))
+                                items: this.cart.map(i => ({ id: i.id, quantity: i.quantity, sale_price: i.sale_price, use_wholesale: !!i.use_wholesale, name: i.name }))
                             })
                         });
                         const result = await response.json();
