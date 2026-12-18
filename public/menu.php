@@ -14,7 +14,7 @@ $token = trim($_GET['k'] ?? '');
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="min-h-screen font-sans antialiased pb-28" x-data="qrMenuApp(<?= $mesa ?>, <?= json_encode($token) ?>)">
+<body class="min-h-screen font-sans antialiased pb-28" x-data="qrMenuApp(<?= (int)$mesa ?>, '<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>')">
 
     <!-- Pantalla de Carga -->
     <div x-show="loading" class="min-h-screen flex flex-col items-center justify-center p-6 text-center">
