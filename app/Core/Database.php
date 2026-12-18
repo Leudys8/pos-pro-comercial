@@ -65,6 +65,14 @@ class Database {
                 dgii_environment ENUM('test', 'production') DEFAULT 'test',
                 dgii_certificate_path VARCHAR(255) DEFAULT NULL,
                 dgii_certificate_password VARCHAR(255) DEFAULT NULL,
+                tables_count INT NOT NULL DEFAULT 15,
+                qr_ordering_enabled TINYINT(1) NOT NULL DEFAULT 1,
+                qr_public_base_url VARCHAR(255) DEFAULT NULL,
+                qr_geofence_enabled TINYINT(1) NOT NULL DEFAULT 0,
+                qr_lat DECIMAL(10,7) DEFAULT NULL,
+                qr_lng DECIMAL(10,7) DEFAULT NULL,
+                qr_radius_meters INT NOT NULL DEFAULT 150,
+                qr_local_public_ip VARCHAR(64) DEFAULT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
 
@@ -305,6 +313,8 @@ class Database {
                 business_id INT NOT NULL,
                 user_id INT NOT NULL,
                 order_type ENUM('mesa', 'llevar', 'delivery') DEFAULT 'mesa',
+                source ENUM('staff', 'qr') NOT NULL DEFAULT 'staff',
+                bill_requested TINYINT(1) NOT NULL DEFAULT 0,
                 table_or_customer VARCHAR(150) NOT NULL,
                 notes TEXT DEFAULT NULL,
                 status ENUM('pending', 'preparing', 'ready', 'paid', 'cancelled') DEFAULT 'pending',
@@ -313,6 +323,17 @@ class Database {
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
                 FOREIGN KEY (user_id) REFERENCES users(id)
+            );
+
+            CREATE TABLE IF NOT EXISTS restaurant_tables (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                business_id INT NOT NULL DEFAULT 1,
+                table_number INT NOT NULL,
+                qr_token VARCHAR(32) NOT NULL,
+                is_active TINYINT(1) NOT NULL DEFAULT 1,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY uniq_biz_table (business_id, table_number),
+                FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
             );
 
             CREATE TABLE IF NOT EXISTS kitchen_order_items (
@@ -490,6 +511,42 @@ class Database {
         if ($stmtCocUser->fetchColumn() == 0) {
             $stmtIns = $pdo->prepare("INSERT INTO users (business_id, branch_id, role_id, name, email, password) VALUES (1, 1, ?, 'Chef Cocina', 'cocina@pos.do', ?)");
             $stmtIns->execute([$cocRoleId, '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi']);
+        }
+
+        // Migraciones para Menú QR por Mesa y Geocerca GPS
+        $stmtQrCols = $pdo->query("SHOW COLUMNS FROM businesses LIKE 'tables_count'");
+        if ($stmtQrCols->rowCount() === 0) {
+            $pdo->exec("
+                ALTER TABLE businesses
+                ADD COLUMN tables_count INT NOT NULL DEFAULT 15 AFTER dgii_certificate_password,
+                ADD COLUMN qr_ordering_enabled TINYINT(1) NOT NULL DEFAULT 1 AFTER tables_count,
+                ADD COLUMN qr_public_base_url VARCHAR(255) DEFAULT NULL AFTER qr_ordering_enabled,
+                ADD COLUMN qr_geofence_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER qr_public_base_url,
+                ADD COLUMN qr_lat DECIMAL(10,7) DEFAULT NULL AFTER qr_geofence_enabled,
+                ADD COLUMN qr_lng DECIMAL(10,7) DEFAULT NULL AFTER qr_lat,
+                ADD COLUMN qr_radius_meters INT NOT NULL DEFAULT 150 AFTER qr_lng,
+                ADD COLUMN qr_local_public_ip VARCHAR(64) DEFAULT NULL AFTER qr_radius_meters
+            ");
+        }
+
+        $stmtOrdSrc = $pdo->query("SHOW COLUMNS FROM kitchen_orders LIKE 'source'");
+        if ($stmtOrdSrc->rowCount() === 0) {
+            $pdo->exec("
+                ALTER TABLE kitchen_orders
+                ADD COLUMN source ENUM('staff', 'qr') NOT NULL DEFAULT 'staff' AFTER order_type,
+                ADD COLUMN bill_requested TINYINT(1) NOT NULL DEFAULT 0 AFTER source
+            ");
+        }
+
+        // Sembrar tokens únicos por mesa según tables_count
+        $stmtBizTbl = $pdo->query("SELECT id, tables_count FROM businesses");
+        foreach ($stmtBizTbl->fetchAll() as $bizRow) {
+            $bId = (int)$bizRow['id'];
+            $tCount = max(1, min(60, (int)($bizRow['tables_count'] ?: 15)));
+            $stmtInsTbl = $pdo->prepare("INSERT IGNORE INTO restaurant_tables (business_id, table_number, qr_token, is_active) VALUES (?, ?, ?, 1)");
+            for ($n = 1; $n <= $tCount; $n++) {
+                $stmtInsTbl->execute([$bId, $n, bin2hex(random_bytes(6))]);
+            }
         }
     }
 }

@@ -1,8 +1,9 @@
-const CACHE_NAME = 'pizzeria-pos-v1';
+const CACHE_NAME = 'asados-pos-v1';
 const APP_SHELL = [
   './',
   './index.php',
   './manifest.json',
+  './assets/asados-logo.png',
   './assets/pizza-logo.png',
   './assets/icon-192.png',
   './assets/icon-512.png'

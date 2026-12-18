@@ -6,13 +6,14 @@
     <meta name="theme-color" content="#ea580c">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Pizzería POS">
+    <meta name="apple-mobile-web-app-title" content="Asados POS">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="assets/icon-192.png">
     <link rel="apple-touch-icon" href="assets/icon-192.png">
-    <title>Pizzería POS Pro - República Dominicana (DGII & e-CF)</title>
+    <title>Asados POS Pro - Menú QR, Parrilla & Facturación DGII</title>
     <!-- Tailwind CSS v3 -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <!-- FontAwesome Icons -->
@@ -48,9 +49,9 @@
     <div x-show="!currentUser" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-8 shadow-2xl">
             <div class="text-center mb-6">
-                <img src="assets/pizza-logo.png" alt="Logo Pizzería" class="w-20 h-20 rounded-2xl mx-auto mb-3 shadow-xl border border-orange-500/40 object-cover">
-                <h2 class="text-2xl font-bold text-white">Pizzería POS Pro</h2>
-                <p class="text-xs text-slate-400 mt-1">Salón, Cocina & Facturación DGII</p>
+                <img src="assets/asados-logo.png" alt="Logo Asados" class="w-20 h-20 rounded-2xl mx-auto mb-3 shadow-xl border border-orange-500/40 object-cover">
+                <h2 class="text-2xl font-bold text-white">Asados POS Pro</h2>
+                <p class="text-xs text-slate-400 mt-1">Salón, Menú QR, Parrilla & Facturación DGII</p>
             </div>
 
             <!-- Error de Login -->
@@ -93,6 +94,9 @@
             <button x-show="isTabAllowed('kitchen')" @click="activeTab = 'kitchen'; loadOrders()" :class="activeTab === 'kitchen' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
                 <i class="fa-solid fa-fire-burner"></i><span>Cocina</span>
                 <span x-show="ordersList.filter(o => o.status === 'pending').length > 0" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold" x-text="ordersList.filter(o => o.status === 'pending').length"></span>
+            </button>
+            <button x-show="isTabAllowed('qr_tables')" @click="activeTab = 'qr_tables'; loadQrTables()" :class="activeTab === 'qr_tables' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+                <i class="fa-solid fa-qrcode"></i><span>Mesas & QR</span>
             </button>
             <button x-show="isTabAllowed('inventory')" @click="activeTab = 'inventory'; loadInventory()" :class="activeTab === 'inventory' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
                 <i class="fa-solid fa-boxes-stacked"></i><span>Inventario</span>
@@ -147,6 +151,7 @@
         <button x-show="isTabAllowed('pos')" @click="activeTab = 'pos'; $nextTick(() => focusBarcodeSearch())" :class="activeTab === 'pos' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-cash-register mb-1 text-base"></i><span>POS</span></button>
         <button x-show="isTabAllowed('orders')" @click="activeTab = 'orders'; loadOrders()" :class="activeTab === 'orders' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-bell-concierge mb-1 text-base"></i><span>Órdenes</span></button>
         <button x-show="isTabAllowed('kitchen')" @click="activeTab = 'kitchen'; loadOrders()" :class="activeTab === 'kitchen' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-fire-burner mb-1 text-base"></i><span>Cocina</span></button>
+        <button x-show="isTabAllowed('qr_tables')" @click="activeTab = 'qr_tables'; loadQrTables()" :class="activeTab === 'qr_tables' ? 'text-orange-400 font-bold bg-orange-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-qrcode mb-1 text-base"></i><span>QR Mesas</span></button>
         <button x-show="isTabAllowed('inventory')" @click="activeTab = 'inventory'; loadInventory()" :class="activeTab === 'inventory' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-boxes-stacked mb-1 text-base"></i><span>Inventario</span></button>
         <button x-show="isTabAllowed('customers')" @click="activeTab = 'customers'; loadCustomers()" :class="activeTab === 'customers' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-users mb-1 text-base"></i><span>Clientes</span></button>
         <button x-show="isTabAllowed('reports')" @click="activeTab = 'reports'; loadReports()" :class="activeTab === 'reports' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-chart-line mb-1 text-base"></i><span>Ventas</span></button>
@@ -199,6 +204,8 @@
                             <div>
                                 <div class="text-xs font-bold flex items-center space-x-1.5">
                                     <span x-text="'#' + ord.id + ' ' + ord.table_or_customer"></span>
+                                    <span x-show="ord.source === 'qr'" class="text-[9px] bg-orange-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold">📱 QR</span>
+                                    <span x-show="ord.bill_requested == 1" class="text-[9px] bg-rose-500 text-white px-1.5 py-0.5 rounded font-extrabold animate-pulse">🧾 CUENTA</span>
                                     <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-black/30 font-extrabold"
                                           x-text="ord.status === 'ready' ? 'LISTA' : (ord.status === 'preparing' ? 'PREP.' : 'PEND.')"></span>
                                 </div>
@@ -431,7 +438,7 @@
                         </div>
                     </div>
                     <div x-show="showTablesMap" x-transition class="grid grid-cols-3 sm:grid-cols-5 xl:grid-cols-6 gap-2 mt-3 pt-3 border-t border-slate-800">
-                        <template x-for="num in [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]" :key="'mesa-' + num">
+                        <template x-for="num in tableNumbers" :key="'mesa-' + num">
                             <button type="button" @click="selectTableForOrder('Mesa ' + num)"
                                     :class="getActiveOrderForTable('Mesa ' + num)
                                         ? (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-amber-600 border-amber-300 text-white shadow-lg' : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25')
@@ -606,9 +613,11 @@
                             <div class="px-3.5 py-2.5 flex justify-between items-center"
                                  :class="ord.status === 'ready' ? 'bg-emerald-500/15' : (ord.status === 'preparing' ? 'bg-sky-500/15' : 'bg-amber-500/15')">
                                 <div>
-                                    <div class="flex items-center space-x-2">
+                                    <div class="flex items-center space-x-2 flex-wrap">
                                         <span class="font-mono text-xs font-extrabold text-white bg-slate-900/70 px-2 py-0.5 rounded-lg" x-text="'#' + ord.id"></span>
                                         <span class="text-sm font-extrabold text-white" x-text="ord.table_or_customer"></span>
+                                        <span x-show="ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📱 QR</span>
+                                        <span x-show="ord.bill_requested == 1" class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full animate-pulse">🧾 Pide Cuenta</span>
                                     </div>
                                     <p class="text-[10px] text-slate-300 uppercase mt-0.5" x-text="ord.order_type + ' · ' + (ord.created_at || '').slice(11, 16) + ' (' + getOrderElapsedMinutes(ord.created_at) + ' min)'"></p>
                                 </div>
@@ -720,7 +729,10 @@
                         <div class="px-4 py-2.5 flex justify-between items-center"
                              :class="getOrderElapsedMinutes(ord.created_at) >= 15 ? 'bg-rose-600/25' : 'bg-amber-500/15'">
                             <div>
-                                <span class="text-[11px] font-extrabold text-amber-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-[11px] font-extrabold text-amber-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                    <span x-show="ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📱 QR CLIENTE</span>
+                                </div>
                                 <h4 class="text-lg font-extrabold text-white leading-tight" x-text="ord.table_or_customer"></h4>
                             </div>
                             <span :class="getOrderElapsedMinutes(ord.created_at) >= 15 ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-950/70 text-amber-300'"
@@ -761,7 +773,10 @@
                          :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'border-rose-500' : 'border-sky-500/60'">
                         <div class="px-4 py-2.5 flex justify-between items-center bg-sky-500/15">
                             <div>
-                                <span class="text-[11px] font-extrabold text-sky-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-[11px] font-extrabold text-sky-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                    <span x-show="ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📱 QR CLIENTE</span>
+                                </div>
                                 <h4 class="text-lg font-extrabold text-white leading-tight" x-text="ord.table_or_customer"></h4>
                             </div>
                             <span :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-950/70 text-sky-300'"
@@ -1672,6 +1687,139 @@
                     </table>
                 </div>
             </div>
+        </div>
+    </main>
+
+    <!-- ==================== MÓDULO 8: MESAS & MENÚ QR (GEOCERCA GPS) ==================== -->
+    <main x-show="currentUser && activeTab === 'qr_tables'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-qrcode text-orange-400"></i>
+                    <span>Menú QR por Mesa y Validación de Ubicación (GPS)</span>
+                </h2>
+                <p class="text-xs text-slate-400">Cada mesa tiene su número y llave única. Los pedidos entran directo a Cocina identificados como 📱 QR.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" @click="window.open('qr_print.php', '_blank')"
+                        class="bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg flex items-center space-x-2">
+                    <i class="fa-solid fa-print"></i><span>Imprimir Todas las Tarjetas QR</span>
+                </button>
+                <button type="button" @click="regenerateTableQr('all')"
+                        class="bg-slate-800 hover:bg-rose-600 border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-key mr-1"></i>Regenerar Todas las Llaves
+                </button>
+            </div>
+        </div>
+
+        <!-- Configuración General de Mesas, Túnel Cloudflare y Geocerca GPS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-6 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4 text-xs">
+                <h3 class="font-bold text-white text-sm border-b border-slate-700 pb-2 flex items-center space-x-2">
+                    <i class="fa-solid fa-chair text-orange-400"></i><span>1. Cantidad de Mesas y Dominio / Túnel</span>
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 font-semibold mb-1">Cantidad Total de Mesas (1 - 60)</label>
+                        <input type="number" min="1" max="60" x-model.number="qrSettings.tables_count"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-bold font-mono focus:border-orange-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-semibold mb-1">Estado del Menú QR</label>
+                        <select x-model.number="qrSettings.qr_ordering_enabled"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-semibold focus:border-orange-500 focus:outline-none">
+                            <option :value="1">✅ Activado (Recibiendo Pedidos)</option>
+                            <option :value="0">⛔ Pausado Temporalmente</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 font-semibold mb-1">URL Base de los QR (Dominio Cloudflare Tunnel o IP Local)</label>
+                    <input type="text" x-model="qrSettings.qr_public_base_url"
+                           placeholder="Ej: https://asados.tudominio.com/pos-system/public (vacío = usa IP actual)"
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono text-xs focus:border-orange-500 focus:outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">Si conectas Cloudflare Tunnel, pega aquí tu dirección HTTPS para que los QR impresos funcionen con datos móviles 4G/5G.</p>
+                </div>
+            </div>
+
+            <div class="lg:col-span-6 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4 text-xs">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                    <h3 class="font-bold text-white text-sm flex items-center space-x-2">
+                        <i class="fa-solid fa-location-crosshairs text-emerald-400"></i><span>2. Protección Anti-Pedidos Fuera del Local (GPS + Wi-Fi)</span>
+                    </h3>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                        <input type="checkbox" x-model="qrSettings.qr_geofence_enabled" class="rounded bg-slate-900 border-slate-600 text-emerald-500">
+                        <span class="font-bold text-emerald-300">Activar Geocerca</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-slate-400 font-semibold mb-1">Latitud del Local</label>
+                        <input type="text" x-model="qrSettings.qr_lat" placeholder="18.486058"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-semibold mb-1">Longitud del Local</label>
+                        <input type="text" x-model="qrSettings.qr_lng" placeholder="-69.931212"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-semibold mb-1">Radio Permitido (metros)</label>
+                        <input type="number" min="30" max="2000" x-model.number="qrSettings.qr_radius_meters"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-bold font-mono focus:border-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 border border-slate-700 p-2.5 rounded-xl">
+                    <button type="button" @click="captureRestaurantGps()"
+                            class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 px-3 py-1.5 rounded-xl font-bold transition-colors">
+                        <i class="fa-solid fa-location-dot mr-1"></i>Capturar Ubicación GPS Actual
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <input type="text" x-model="qrSettings.qr_local_public_ip" placeholder="IP pública Wi-Fi local (opcional)"
+                               class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white font-mono w-44">
+                        <button type="button" @click="detectPublicWifiIp()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold" title="Detectar IP pública de este Wi-Fi">
+                            Detectar IP Wi-Fi
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-1">
+                    <button type="button" @click="saveQrSettings()"
+                            class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg transition-all">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i>Guardar Configuración QR
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarjetas Individuales de QR por Mesa -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+            <template x-for="tbl in qrTablesList" :key="tbl.table_number">
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 flex flex-col items-center text-center space-y-3 shadow-lg">
+                    <div class="flex items-center justify-between w-full">
+                        <span class="bg-orange-600 text-white font-extrabold text-xs px-3 py-1 rounded-full" x-text="'MESA ' + tbl.table_number"></span>
+                        <span class="text-[10px] font-mono text-slate-400" x-text="'Key: ' + tbl.qr_token.slice(0, 6) + '…'"></span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-2xl shadow-inner flex items-center justify-center min-h-[136px] min-w-[136px]"
+                         x-html="renderQrSvg(getTableQrUrl(tbl))"></div>
+                    <div class="grid grid-cols-3 gap-1.5 w-full text-[11px]">
+                        <a :href="getTableQrUrl(tbl)" target="_blank"
+                           class="bg-slate-700 hover:bg-emerald-600 text-slate-200 hover:text-white py-1.5 rounded-xl font-bold transition-colors flex items-center justify-center" title="Abrir menú de esta mesa">
+                            <i class="fa-solid fa-up-right-from-square mr-1"></i>Abrir
+                        </a>
+                        <button type="button" @click="window.open('qr_print.php?mesa=' + tbl.table_number, '_blank')"
+                                class="bg-slate-700 hover:bg-orange-600 text-slate-200 hover:text-white py-1.5 rounded-xl font-bold transition-colors" title="Imprimir solo esta mesa">
+                            <i class="fa-solid fa-print mr-1"></i>QR
+                        </button>
+                        <button type="button" @click="regenerateTableQr(tbl.table_number)"
+                                class="bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white py-1.5 rounded-xl font-bold transition-colors" title="Invalidar QR actual y crear uno nuevo">
+                            <i class="fa-solid fa-rotate"></i>
+                        </button>
+                    </div>
+                </div>
+            </template>
         </div>
     </main>
 
@@ -2743,8 +2891,10 @@
                 // Reportes
                 salesHistory: [],
 
-                // Órdenes (Camarera) y Cocina + PWA
+                // Órdenes (Camarera) y Cocina + PWA + Menú QR
                 ordersList: [],
+                qrTablesList: [],
+                qrSettings: { tables_count: 15, qr_ordering_enabled: 1, qr_public_base_url: '', qr_geofence_enabled: false, qr_lat: '', qr_lng: '', qr_radius_meters: 150, qr_local_public_ip: '' },
                 showTablesMap: true,
                 deferredInstallPrompt: null,
                 canInstallPwa: false,
@@ -2759,6 +2909,120 @@
                 orderCategoryFilter: 'all',
                 orderForm: { order_type: 'mesa', table_or_customer: '', notes: '', items: [] },
                 ordersPollTimer: null,
+
+                get tableNumbers() {
+                    const count = Math.max(1, Math.min(60, parseInt(this.business?.tables_count || this.qrSettings?.tables_count || 15)));
+                    return Array.from({ length: count }, (_, i) => i + 1);
+                },
+
+                async loadQrTables() {
+                    try {
+                        const res = await fetch('../api/qr_tables.php?business_id=1');
+                        const data = await res.json();
+                        if (data.success) {
+                            const s = data.settings || {};
+                            this.qrSettings = {
+                                tables_count: parseInt(s.tables_count || 15),
+                                qr_ordering_enabled: parseInt(s.qr_ordering_enabled ?? 1),
+                                qr_public_base_url: s.qr_public_base_url || '',
+                                qr_geofence_enabled: parseInt(s.qr_geofence_enabled || 0) === 1,
+                                qr_lat: s.qr_lat ?? '',
+                                qr_lng: s.qr_lng ?? '',
+                                qr_radius_meters: parseInt(s.qr_radius_meters || 150),
+                                qr_local_public_ip: s.qr_local_public_ip || ''
+                            };
+                            this.qrTablesList = data.tables || [];
+                            if (this.business) this.business.tables_count = this.qrSettings.tables_count;
+                        }
+                    } catch (e) {
+                        console.error('Error cargando mesas QR:', e);
+                    }
+                },
+
+                async saveQrSettings() {
+                    try {
+                        const res = await fetch('../api/qr_tables.php?action=save_settings&business_id=1', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(this.qrSettings)
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            await this.loadQrTables();
+                            alert(data.message);
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    } catch (e) {
+                        alert('Error guardando configuración QR');
+                    }
+                },
+
+                captureRestaurantGps() {
+                    if (!navigator.geolocation) {
+                        alert('Este navegador no soporta geolocalización GPS.');
+                        return;
+                    }
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                            this.qrSettings.qr_lat = pos.coords.latitude.toFixed(7);
+                            this.qrSettings.qr_lng = pos.coords.longitude.toFixed(7);
+                            this.qrSettings.qr_geofence_enabled = true;
+                        },
+                        () => alert('No se pudo obtener la ubicación. Asegúrate de dar permiso de ubicación en el navegador o escribe Latitud y Longitud.'),
+                        { enableHighAccuracy: true, timeout: 10000 }
+                    );
+                },
+
+                async detectPublicWifiIp() {
+                    try {
+                        const res = await fetch('https://api.ipify.org?format=json');
+                        const data = await res.json();
+                        if (data && data.ip) {
+                            this.qrSettings.qr_local_public_ip = data.ip;
+                        }
+                    } catch (e) {
+                        alert('No se pudo consultar la IP pública (verifica conexión a internet).');
+                    }
+                },
+
+                async regenerateTableQr(target) {
+                    const msg = target === 'all'
+                        ? '¿Regenerar las llaves QR de TODAS las mesas? Los códigos QR impresos anteriormente dejarán de funcionar.'
+                        : `¿Regenerar el código QR de la Mesa ${target}? El QR anterior de esa mesa quedará invalidado.`;
+                    if (!confirm(msg)) return;
+                    const res = await fetch('../api/qr_tables.php?action=regenerate_token&business_id=1', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ table_number: target })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        await this.loadQrTables();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                },
+
+                getTableQrUrl(tbl) {
+                    let base = (this.qrSettings.qr_public_base_url || '').trim().replace(/\/+$/, '');
+                    if (!base) {
+                        const pathDir = window.location.pathname.replace(/\/[^/]*$/, '');
+                        base = window.location.origin + pathDir;
+                    }
+                    const endpoint = base.endsWith('menu.php') ? base : (base + '/menu.php');
+                    return `${endpoint}?mesa=${tbl.table_number}&k=${encodeURIComponent(tbl.qr_token)}`;
+                },
+
+                renderQrSvg(url) {
+                    if (typeof qrcode === 'function') {
+                        const qr = qrcode(0, 'M');
+                        qr.addData(url);
+                        qr.make();
+                        return qr.createSvgTag({ cellSize: 3, margin: 1 });
+                    }
+                    return `<img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(url)}" class="w-32 h-32">`;
+                },
 
                 getOrderItemQty(productId) {
                     const item = (this.orderForm.items || []).find(i => parseInt(i.id) === parseInt(productId));

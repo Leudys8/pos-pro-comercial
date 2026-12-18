@@ -47,7 +47,7 @@ try {
         } elseif ($roleName === 'Cocina') {
             $user['allowed_tabs'] = ['kitchen'];
         } elseif ($roleName === 'Administrador') {
-            $user['allowed_tabs'] = ['pos', 'orders', 'kitchen', 'inventory', 'customers', 'reports', 'cash', 'users', 'dgii_config'];
+            $user['allowed_tabs'] = ['pos', 'orders', 'kitchen', 'qr_tables', 'inventory', 'customers', 'reports', 'cash', 'users', 'dgii_config'];
         } else {
             $user['allowed_tabs'] = ['pos', 'orders', 'kitchen', 'inventory', 'customers', 'reports', 'cash', 'users'];
         }
@@ -61,6 +61,9 @@ try {
         ]);
     } elseif ($action === 'me' && $method === 'GET') {
         if (isset($_SESSION['user'])) {
+            if (($_SESSION['user']['role_name'] ?? '') === 'Administrador' && !in_array('qr_tables', $_SESSION['user']['allowed_tabs'] ?? [], true)) {
+                $_SESSION['user']['allowed_tabs'][] = 'qr_tables';
+            }
             echo json_encode(['success' => true, 'user' => $_SESSION['user']]);
         } else {
             echo json_encode(['success' => false, 'message' => 'No hay sesión activa']);
