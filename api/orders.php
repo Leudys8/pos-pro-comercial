@@ -1,4 +1,5 @@
 <?php
+session_start();
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../app/Core/Database.php';
 
@@ -83,7 +84,7 @@ try {
                 ]);
             }
 
-            $newStatus = $existingOrder['status'] === 'ready' ? 'pending' : $existingOrder['status'];
+            $newStatus = $existingOrder['status'] === 'ready' ? 'preparing' : $existingOrder['status'];
             $mergedNotes = $existingOrder['notes'];
             if ($extraNotes !== '') {
                 $mergedNotes = $mergedNotes ? ($mergedNotes . ' | ' . $extraNotes) : $extraNotes;
@@ -140,6 +141,10 @@ try {
         $pdo->commit();
         echo json_encode(['success' => true, 'message' => "Orden #{$orderId} enviada a cocina", 'id' => $orderId]);
     } elseif ($method === 'PUT') {
+        if (!isset($_SESSION['user'])) {
+            http_response_code(401);
+            throw new Exception("Solo el personal autorizado puede cambiar el estado de las órdenes");
+        }
         $orderId = (int)($input['id'] ?? 0);
         $newStatus = $input['status'] ?? '';
         $saleId = isset($input['sale_id']) ? (int)$input['sale_id'] : null;
@@ -147,6 +152,16 @@ try {
         if (!$orderId) throw new Exception("ID de orden no proporcionado");
         if (!in_array($newStatus, ['pending', 'preparing', 'ready', 'paid', 'cancelled'], true)) {
             throw new Exception("Estado de orden no válido");
+        }
+
+        if ($newStatus === 'cancelled') {
+            $stmtCur = $pdo->prepare("SELECT status FROM kitchen_orders WHERE id = ?");
+            $stmtCur->execute([$orderId]);
+            $curRow = $stmtCur->fetch();
+            if (!$curRow) throw new Exception("Orden no encontrada");
+            if ($curRow['status'] !== 'pending') {
+                throw new Exception("No se puede cancelar la orden #{$orderId} porque ya pasó a preparación o está lista. Solo se cancelan órdenes En Espera.");
+            }
         }
 
         if ($saleId) {
@@ -159,12 +174,24 @@ try {
 
         echo json_encode(['success' => true, 'message' => 'Estado de orden actualizado']);
     } elseif ($method === 'DELETE') {
+        if (!isset($_SESSION['user'])) {
+            http_response_code(401);
+            throw new Exception("Solo el personal o encargado puede cancelar una orden");
+        }
         $orderId = (int)($_GET['id'] ?? 0);
         if (!$orderId) throw new Exception("ID de orden no proporcionado");
 
+        $stmtCur = $pdo->prepare("SELECT status FROM kitchen_orders WHERE id = ?");
+        $stmtCur->execute([$orderId]);
+        $curRow = $stmtCur->fetch();
+        if (!$curRow) throw new Exception("Orden no encontrada");
+        if ($curRow['status'] !== 'pending') {
+            throw new Exception("No se puede cancelar la orden #{$orderId} porque ya se está preparando o está lista. Solo se pueden cancelar órdenes En Espera.");
+        }
+
         $stmt = $pdo->prepare("UPDATE kitchen_orders SET status = 'cancelled' WHERE id = ?");
         $stmt->execute([$orderId]);
-        echo json_encode(['success' => true, 'message' => 'Orden cancelada']);
+        echo json_encode(['success' => true, 'message' => 'Orden en espera cancelada por el personal']);
     } else {
         echo json_encode(['success' => false, 'error' => 'Método no permitido']);
     }

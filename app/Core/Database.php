@@ -316,6 +316,7 @@ class Database {
                 source ENUM('staff', 'qr') NOT NULL DEFAULT 'staff',
                 bill_requested TINYINT(1) NOT NULL DEFAULT 0,
                 table_or_customer VARCHAR(150) NOT NULL,
+                guest_name VARCHAR(120) DEFAULT NULL,
                 notes TEXT DEFAULT NULL,
                 status ENUM('pending', 'preparing', 'ready', 'paid', 'cancelled') DEFAULT 'pending',
                 sale_id INT DEFAULT NULL,
@@ -536,6 +537,11 @@ class Database {
                 ADD COLUMN source ENUM('staff', 'qr') NOT NULL DEFAULT 'staff' AFTER order_type,
                 ADD COLUMN bill_requested TINYINT(1) NOT NULL DEFAULT 0 AFTER source
             ");
+        }
+
+        $stmtGuestCol = $pdo->query("SHOW COLUMNS FROM kitchen_orders LIKE 'guest_name'");
+        if ($stmtGuestCol->rowCount() === 0) {
+            $pdo->exec("ALTER TABLE kitchen_orders ADD COLUMN guest_name VARCHAR(120) DEFAULT NULL AFTER table_or_customer");
         }
 
         // Sembrar tokens únicos por mesa según tables_count

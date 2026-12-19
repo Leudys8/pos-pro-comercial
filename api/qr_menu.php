@@ -97,7 +97,7 @@ try {
 
         // Consultar si la mesa tiene una orden activa en curso
         $stmtOrd = $pdo->prepare("
-            SELECT id, status, notes, bill_requested, created_at
+            SELECT id, guest_name, status, notes, bill_requested, created_at
             FROM kitchen_orders
             WHERE business_id = ? AND table_or_customer = ? AND status IN ('pending', 'preparing', 'ready')
             ORDER BY id DESC LIMIT 1
@@ -169,6 +169,11 @@ try {
             }
         }
 
+        $guestName = mb_substr(trim($input['guest_name'] ?? ''), 0, 80);
+        if ($guestName === '') {
+            throw new Exception("Por favor escribe tu nombre para identificar tu pedido.");
+        }
+
         $itemsInput = is_array($input['items'] ?? null) ? $input['items'] : [];
         $notes = mb_substr(trim($input['notes'] ?? ''), 0, 220);
         if (empty($itemsInput)) {
@@ -232,23 +237,43 @@ try {
 
         if ($existingOrder) {
             $orderId = (int)$existingOrder['id'];
-            $newStatus = $existingOrder['status'] === 'ready' ? 'pending' : $existingOrder['status'];
+            $wasAlreadyStarted = ($existingOrder['status'] !== 'pending');
+            $newStatus = $existingOrder['status'] === 'ready' ? 'preparing' : $existingOrder['status'];
             $mergedNotes = $existingOrder['notes'];
             if ($notes !== '') {
                 $mergedNotes = $mergedNotes ? ($mergedNotes . ' | ' . $notes) : $notes;
             }
-            $stmtUpdOrd = $pdo->prepare("UPDATE kitchen_orders SET status = ?, source = 'qr', notes = ? WHERE id = ?");
-            $stmtUpdOrd->execute([$newStatus, $mergedNotes, $orderId]);
+            $prevGuest = trim((string)($existingOrder['guest_name'] ?? ''));
+            $isNewPersonOnTable = ($prevGuest !== '' && stripos($prevGuest, $guestName) === false);
+            $mergedGuest = $prevGuest === ''
+                ? $guestName
+                : ($isNewPersonOnTable ? mb_substr($prevGuest . ' / ' . $guestName, 0, 120) : $prevGuest);
+
+            foreach ($validatedItems as &$viRef) {
+                $tags = [];
+                if ($wasAlreadyStarted) $tags[] = '+Extra';
+                if ($isNewPersonOnTable) $tags[] = $guestName;
+                if (!empty($tags)) {
+                    $prefix = '[' . implode(' · ', $tags) . ']';
+                    $viRef['item_notes'] = $viRef['item_notes']
+                        ? ($prefix . ' ' . $viRef['item_notes'])
+                        : $prefix;
+                }
+            }
+            unset($viRef);
+
+            $stmtUpdOrd = $pdo->prepare("UPDATE kitchen_orders SET status = ?, source = 'qr', guest_name = ?, notes = ? WHERE id = ?");
+            $stmtUpdOrd->execute([$newStatus, $mergedGuest, $mergedNotes, $orderId]);
         } else {
             $stmtUser = $pdo->prepare("SELECT id FROM users WHERE business_id = ? ORDER BY id ASC LIMIT 1");
             $stmtUser->execute([$businessId]);
             $defaultUserId = (int)($stmtUser->fetchColumn() ?: 1);
 
             $stmtInsOrd = $pdo->prepare("
-                INSERT INTO kitchen_orders (business_id, user_id, order_type, source, bill_requested, table_or_customer, notes, status)
-                VALUES (?, ?, 'mesa', 'qr', 0, ?, ?, 'pending')
+                INSERT INTO kitchen_orders (business_id, user_id, order_type, source, bill_requested, table_or_customer, guest_name, notes, status)
+                VALUES (?, ?, 'mesa', 'qr', 0, ?, ?, ?, 'pending')
             ");
-            $stmtInsOrd->execute([$businessId, $defaultUserId, $tableName, $notes !== '' ? $notes : null]);
+            $stmtInsOrd->execute([$businessId, $defaultUserId, $tableName, $guestName, $notes !== '' ? $notes : null]);
             $orderId = (int)$pdo->lastInsertId();
         }
 

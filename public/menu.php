@@ -152,26 +152,47 @@ $token = trim($_GET['k'] ?? '');
         <!-- ==================== VISTA 2: ESTADO EN VIVO DE MI ORDEN ==================== -->
         <section x-show="view === 'status' && activeOrder" class="p-4 space-y-4">
             <div class="bg-stone-900 border border-stone-800 rounded-3xl p-5 shadow-xl space-y-4">
-                <div class="flex items-center justify-between">
+                <div class="flex items-start justify-between gap-2">
                     <div>
                         <span class="text-xs text-stone-400 font-mono" x-text="'Orden #' + (activeOrder?.id || '') + ' · Mesa #' + tableNumber"></span>
-                        <h2 class="text-lg font-extrabold text-white mt-0.5"
-                            x-text="activeOrder?.status === 'pending' ? '⏳ Recibida en Cocina' : (activeOrder?.status === 'preparing' ? '🔥 En Parrilla / Preparando' : '✅ ¡Lista para servir!')"></h2>
+                        <p x-show="activeOrder?.guest_name" class="text-xs text-orange-300 font-bold mt-0.5">
+                            <i class="fa-solid fa-user mr-1"></i>Cliente: <span class="text-white" x-text="activeOrder?.guest_name"></span>
+                        </p>
+                        <h2 class="text-lg font-extrabold text-white mt-1"
+                            x-text="activeOrder?.status === 'pending' ? '⏳ En Espera' : (activeOrder?.status === 'preparing' ? '🔥 Preparando' : '✅ ¡Lista para servir!')"></h2>
                     </div>
                     <span :class="{
                             'bg-amber-500 text-stone-950': activeOrder?.status === 'pending',
                             'bg-sky-500 text-stone-950': activeOrder?.status === 'preparing',
                             'bg-emerald-500 text-stone-950': activeOrder?.status === 'ready'
                           }"
-                          class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase"
-                          x-text="activeOrder?.status === 'pending' ? 'Recibida' : (activeOrder?.status === 'preparing' ? 'En Parrilla' : 'Lista')"></span>
+                          class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase shrink-0"
+                          x-text="activeOrder?.status === 'pending' ? 'En Espera' : (activeOrder?.status === 'preparing' ? 'Preparando' : 'Lista')"></span>
                 </div>
 
                 <!-- Barra de progreso visual -->
-                <div class="grid grid-cols-3 gap-1.5 pt-1">
-                    <div class="h-2 rounded-full bg-amber-500"></div>
-                    <div class="h-2 rounded-full" :class="(activeOrder?.status === 'preparing' || activeOrder?.status === 'ready') ? 'bg-sky-500' : 'bg-stone-800'"></div>
-                    <div class="h-2 rounded-full" :class="activeOrder?.status === 'ready' ? 'bg-emerald-500' : 'bg-stone-800'"></div>
+                <div class="space-y-1.5 pt-1">
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <div class="h-2 rounded-full bg-amber-500"></div>
+                        <div class="h-2 rounded-full" :class="(activeOrder?.status === 'preparing' || activeOrder?.status === 'ready') ? 'bg-sky-500' : 'bg-stone-800'"></div>
+                        <div class="h-2 rounded-full" :class="activeOrder?.status === 'ready' ? 'bg-emerald-500' : 'bg-stone-800'"></div>
+                    </div>
+                    <div class="grid grid-cols-3 text-[10px] font-bold text-stone-400">
+                        <span class="text-amber-400">1. En Espera</span>
+                        <span class="text-center" :class="(activeOrder?.status === 'preparing' || activeOrder?.status === 'ready') ? 'text-sky-400' : ''">2. Preparando</span>
+                        <span class="text-right" :class="activeOrder?.status === 'ready' ? 'text-emerald-400' : ''">3. Lista</span>
+                    </div>
+                </div>
+
+                <!-- Aviso de política de cancelación según estado (sin botón de cancelar para el cliente) -->
+                <div x-show="activeOrder?.status === 'pending'" class="bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-2xl p-3 text-xs leading-relaxed">
+                    <i class="fa-solid fa-circle-info text-amber-400 mr-1.5"></i>Tu orden está <strong>En Espera</strong>. Si necesitas cancelar o cambiar algo, solicítalo directamente al personal o encargado antes de que cocina empiece a prepararla.
+                </div>
+                <div x-show="activeOrder?.status === 'preparing'" class="bg-sky-500/10 border border-sky-500/30 text-sky-200 rounded-2xl p-3 text-xs leading-relaxed">
+                    <i class="fa-solid fa-lock text-sky-400 mr-1.5"></i>Tu orden ya se está <strong>Preparando</strong> en cocina y <strong>no puede ser cancelada</strong>.
+                </div>
+                <div x-show="activeOrder?.status === 'ready'" class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 rounded-2xl p-3 text-xs leading-relaxed">
+                    <i class="fa-solid fa-bell-concierge text-emerald-400 mr-1.5"></i>¡Tu orden está <strong>Lista</strong>! En breve será servida en tu mesa.
                 </div>
 
                 <!-- Platos de la cuenta abierta -->
@@ -249,11 +270,24 @@ $token = trim($_GET['k'] ?? '');
                 </template>
             </div>
 
+            <div class="bg-stone-950/90 border border-orange-500/40 rounded-2xl p-3">
+                <label class="block text-xs font-extrabold text-orange-300 mb-1.5">
+                    <i class="fa-solid fa-user-pen mr-1"></i>Tu Nombre <span class="text-rose-400">*</span>
+                </label>
+                <input type="text" x-model="guestName" maxlength="80" required
+                       placeholder="Escribe tu nombre (obligatorio)"
+                       class="w-full bg-stone-900 border border-stone-700 rounded-xl px-3 py-2.5 text-sm text-white font-semibold placeholder-stone-500 focus:outline-none focus:border-orange-500">
+            </div>
+
             <div>
                 <label class="block text-[11px] font-semibold text-stone-400 mb-1">Nota general para el mesero o cocina (opcional)</label>
                 <input type="text" x-model="orderNotes" placeholder="Ej: Traer bebidas primero, servilletas extra..."
                        class="w-full bg-stone-950 border border-stone-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
             </div>
+
+            <p class="text-[11px] text-stone-400 bg-stone-950/70 border border-stone-800 rounded-xl px-3 py-2 leading-snug">
+                <i class="fa-solid fa-circle-info text-amber-400 mr-1"></i>Tu pedido entrará <strong class="text-amber-300">En Espera</strong>. Una vez cocina lo pase a <strong class="text-sky-300">Preparando</strong>, no podrá ser cancelado.
+            </p>
 
             <div class="flex justify-between items-center pt-2 border-t border-stone-800 text-base font-extrabold">
                 <span>Total de este envío:</span>
@@ -288,6 +322,7 @@ $token = trim($_GET['k'] ?? '');
                 selectedCategory: 'all',
                 search: '',
                 cart: [],
+                guestName: '',
                 orderNotes: '',
                 view: 'menu',
                 confirmModal: false,
@@ -298,6 +333,9 @@ $token = trim($_GET['k'] ?? '');
                 pollTimer: null,
 
                 init() {
+                    try {
+                        this.guestName = localStorage.getItem('qr_guest_name') || '';
+                    } catch (e) {}
                     this.fetchMenu(true);
                     this.pollTimer = setInterval(() => {
                         if (!this.fatalError) this.fetchMenu(false);
@@ -415,8 +453,14 @@ $token = trim($_GET['k'] ?? '');
 
                 async submitOrder() {
                     if (this.cart.length === 0) return;
+                    const cleanName = (this.guestName || '').trim();
+                    if (!cleanName) {
+                        this.showToast('Por favor escribe tu nombre para enviar el pedido.', 'error');
+                        return;
+                    }
                     this.submitting = true;
                     try {
+                        try { localStorage.setItem('qr_guest_name', cleanName); } catch (e) {}
                         let gps = this.coords;
                         if (this.geofenceRequired && !gps) {
                             gps = await this.acquireGpsCoordinates();
@@ -428,6 +472,7 @@ $token = trim($_GET['k'] ?? '');
                             body: JSON.stringify({
                                 mesa: this.tableNumber,
                                 k: this.token,
+                                guest_name: cleanName,
                                 lat: gps ? gps.lat : null,
                                 lng: gps ? gps.lng : null,
                                 notes: this.orderNotes,

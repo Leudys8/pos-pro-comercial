@@ -203,11 +203,11 @@
                                 class="px-3 py-2 rounded-xl border text-left transition-all whitespace-nowrap flex items-center space-x-2.5 shrink-0 shadow-sm">
                             <div>
                                 <div class="text-xs font-bold flex items-center space-x-1.5">
-                                    <span x-text="'#' + ord.id + ' ' + ord.table_or_customer"></span>
+                                    <span x-text="'#' + ord.id + ' ' + ord.table_or_customer + (ord.guest_name ? ' · ' + ord.guest_name : '')"></span>
                                     <span x-show="ord.source === 'qr'" class="text-[9px] bg-orange-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold">📱 QR</span>
                                     <span x-show="ord.bill_requested == 1" class="text-[9px] bg-rose-500 text-white px-1.5 py-0.5 rounded font-extrabold animate-pulse">🧾 CUENTA</span>
                                     <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-black/30 font-extrabold"
-                                          x-text="ord.status === 'ready' ? 'LISTA' : (ord.status === 'preparing' ? 'PREP.' : 'PEND.')"></span>
+                                          x-text="ord.status === 'ready' ? 'LISTA' : (ord.status === 'preparing' ? 'PREPARANDO' : 'EN ESPERA')"></span>
                                 </div>
                                 <div class="text-[10px] opacity-80 font-mono"
                                      x-text="(ord.items || []).length + ' ítem(s) · Sub RD$' + (ord.items || []).reduce((s, it) => s + (parseFloat(it.quantity) * parseFloat(it.unit_price)), 0).toFixed(0)"></div>
@@ -616,6 +616,7 @@
                                     <div class="flex items-center space-x-2 flex-wrap">
                                         <span class="font-mono text-xs font-extrabold text-white bg-slate-900/70 px-2 py-0.5 rounded-lg" x-text="'#' + ord.id"></span>
                                         <span class="text-sm font-extrabold text-white" x-text="ord.table_or_customer"></span>
+                                        <span x-show="ord.guest_name" class="text-xs font-bold text-orange-300 bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 rounded-lg" x-text="'👤 ' + ord.guest_name"></span>
                                         <span x-show="ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📱 QR</span>
                                         <span x-show="ord.bill_requested == 1" class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full animate-pulse">🧾 Pide Cuenta</span>
                                     </div>
@@ -627,7 +628,7 @@
                                         'bg-emerald-500 text-slate-950': ord.status === 'ready'
                                       }"
                                       class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase"
-                                      x-text="ord.status === 'pending' ? 'Pendiente' : (ord.status === 'preparing' ? 'En Horno' : 'Lista')">
+                                      x-text="ord.status === 'pending' ? 'En Espera' : (ord.status === 'preparing' ? 'Preparando' : 'Lista')">
                                 </span>
                             </div>
                             <div class="p-3.5 space-y-2.5">
@@ -654,9 +655,12 @@
                                         <button type="button" @click="printOrderSlip(ord)" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-xl transition-colors" title="Imprimir Pre-cuenta / Comanda">
                                             <i class="fa-solid fa-print"></i>
                                         </button>
-                                        <button x-show="ord.status === 'pending'" type="button" @click="cancelOrder(ord.id)" class="text-xs bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white px-3 py-1.5 rounded-xl transition-colors">
-                                            <i class="fa-solid fa-xmark"></i>
+                                        <button x-show="ord.status === 'pending'" type="button" @click="cancelOrder(ord.id)" class="text-xs bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 px-3 py-1.5 rounded-xl font-bold transition-colors" title="Cancelar orden En Espera">
+                                            <i class="fa-solid fa-xmark mr-1"></i>Cancelar
                                         </button>
+                                        <span x-show="ord.status === 'preparing'" class="text-[11px] text-sky-300/80 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1.5 rounded-xl font-semibold flex items-center" title="Una orden en preparación ya no puede ser cancelada">
+                                            <i class="fa-solid fa-lock mr-1 text-[10px]"></i>No cancelable
+                                        </span>
                                         <button x-show="isTabAllowed('pos')" type="button" @click="sendOrderToPos(ord)" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-xl transition-colors shadow">
                                             <i class="fa-solid fa-cash-register mr-1"></i>Cobrar
                                         </button>
@@ -706,10 +710,10 @@
         <!-- Tabs en Móvil/Tablet para Cocina -->
         <div class="lg:hidden grid grid-cols-3 gap-2 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 text-xs">
             <button @click="mobileKitchenTab = 'pending'" :class="mobileKitchenTab === 'pending' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400'" class="py-2.5 rounded-xl font-extrabold">
-                Nuevas (<span x-text="filteredKitchenOrders('pending').length"></span>)
+                En Espera (<span x-text="filteredKitchenOrders('pending').length"></span>)
             </button>
             <button @click="mobileKitchenTab = 'preparing'" :class="mobileKitchenTab === 'preparing' ? 'bg-sky-500 text-slate-950 shadow' : 'text-slate-400'" class="py-2.5 rounded-xl font-extrabold">
-                En Horno (<span x-text="filteredKitchenOrders('preparing').length"></span>)
+                Preparando (<span x-text="filteredKitchenOrders('preparing').length"></span>)
             </button>
             <button @click="mobileKitchenTab = 'ready'" :class="mobileKitchenTab === 'ready' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-400'" class="py-2.5 rounded-xl font-extrabold">
                 Listas (<span x-text="filteredKitchenOrders('ready').length"></span>)
@@ -717,10 +721,10 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1 min-h-0">
-            <!-- Columna 1: Pendientes -->
+            <!-- Columna 1: En Espera -->
             <div :class="mobileKitchenTab === 'pending' ? 'flex' : 'hidden lg:flex'" class="bg-slate-900/80 border border-amber-500/30 rounded-2xl p-3.5 flex-col space-y-3">
                 <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-                    <h3 class="font-extrabold text-xs text-amber-400 uppercase tracking-wider flex items-center space-x-1.5"><i class="fa-solid fa-clock"></i><span>Nuevas / Pendientes</span></h3>
+                    <h3 class="font-extrabold text-xs text-amber-400 uppercase tracking-wider flex items-center space-x-1.5"><i class="fa-solid fa-clock"></i><span>En Espera</span></h3>
                     <span class="bg-amber-500 text-slate-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('pending').length"></span>
                 </div>
                 <template x-for="ord in filteredKitchenOrders('pending')" :key="'k-pend-' + ord.id">
@@ -734,6 +738,7 @@
                                     <span x-show="ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📱 QR CLIENTE</span>
                                 </div>
                                 <h4 class="text-lg font-extrabold text-white leading-tight" x-text="ord.table_or_customer"></h4>
+                                <p x-show="ord.guest_name" class="text-xs font-bold text-orange-300 mt-0.5" x-text="'👤 Cliente: ' + ord.guest_name"></p>
                             </div>
                             <span :class="getOrderElapsedMinutes(ord.created_at) >= 15 ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-950/70 text-amber-300'"
                                   class="px-2.5 py-1 rounded-xl text-xs font-extrabold font-mono whitespace-nowrap"
@@ -752,20 +757,27 @@
                                 </template>
                             </ul>
                             <p x-show="ord.notes" class="text-xs text-amber-100 bg-amber-500/20 border border-amber-500/40 p-2.5 rounded-xl font-bold" x-text="'📝 ' + ord.notes"></p>
-                            <button type="button" @click="updateOrderStatus(ord.id, 'preparing')"
-                                    class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition-all shadow-lg active:scale-95">
-                                <i class="fa-solid fa-fire mr-1.5"></i>Pasar al Horno / Preparar
-                            </button>
+                            <div class="flex gap-2">
+                                <button type="button" @click="updateOrderStatus(ord.id, 'preparing')"
+                                        class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition-all shadow-lg active:scale-95">
+                                    <i class="fa-solid fa-fire mr-1.5"></i>Pasar a Preparando
+                                </button>
+                                <button type="button" @click="cancelOrder(ord.id)"
+                                        title="Cancelar orden en espera (solo personal/encargado)"
+                                        class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 font-bold px-3.5 py-3.5 rounded-xl text-xs transition-all">
+                                    <i class="fa-solid fa-ban"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </template>
-                <div x-show="filteredKitchenOrders('pending').length === 0" class="text-center text-xs text-slate-500 py-10">Sin comandas nuevas</div>
+                <div x-show="filteredKitchenOrders('pending').length === 0" class="text-center text-xs text-slate-500 py-10">Sin órdenes en espera</div>
             </div>
 
-            <!-- Columna 2: Preparando / En Horno -->
+            <!-- Columna 2: Preparando -->
             <div :class="mobileKitchenTab === 'preparing' ? 'flex' : 'hidden lg:flex'" class="bg-slate-900/80 border border-sky-500/30 rounded-2xl p-3.5 flex-col space-y-3">
                 <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-                    <h3 class="font-extrabold text-xs text-sky-400 uppercase tracking-wider flex items-center space-x-1.5"><i class="fa-solid fa-fire-flame-curved"></i><span>En Horno / Preparando</span></h3>
+                    <h3 class="font-extrabold text-xs text-sky-400 uppercase tracking-wider flex items-center space-x-1.5"><i class="fa-solid fa-fire-flame-curved"></i><span>Preparando</span></h3>
                     <span class="bg-sky-500 text-slate-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full" x-text="filteredKitchenOrders('preparing').length"></span>
                 </div>
                 <template x-for="ord in filteredKitchenOrders('preparing')" :key="'k-prep-' + ord.id">
@@ -778,6 +790,7 @@
                                     <span x-show="ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📱 QR CLIENTE</span>
                                 </div>
                                 <h4 class="text-lg font-extrabold text-white leading-tight" x-text="ord.table_or_customer"></h4>
+                                <p x-show="ord.guest_name" class="text-xs font-bold text-orange-300 mt-0.5" x-text="'👤 Cliente: ' + ord.guest_name"></p>
                             </div>
                             <span :class="getOrderElapsedMinutes(ord.created_at) >= 20 ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-950/70 text-sky-300'"
                                   class="px-2.5 py-1 rounded-xl text-xs font-extrabold font-mono whitespace-nowrap"
@@ -796,6 +809,7 @@
                                 </template>
                             </ul>
                             <p x-show="ord.notes" class="text-xs text-amber-100 bg-amber-500/20 border border-amber-500/40 p-2.5 rounded-xl font-bold" x-text="'📝 ' + ord.notes"></p>
+                            <p class="text-[11px] text-sky-300/80 flex items-center gap-1.5"><i class="fa-solid fa-lock text-[10px]"></i><span>En preparación (no puede ser cancelada)</span></p>
                             <button type="button" @click="updateOrderStatus(ord.id, 'ready')"
                                     class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition-all shadow-lg active:scale-95">
                                 <i class="fa-solid fa-check-double mr-1.5"></i>Marcar como Lista
@@ -816,8 +830,12 @@
                     <div class="bg-slate-900 border-2 border-emerald-500/60 rounded-2xl overflow-hidden shadow-xl">
                         <div class="px-4 py-2.5 flex justify-between items-center bg-emerald-500/15">
                             <div>
-                                <span class="text-[11px] font-extrabold text-emerald-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-[11px] font-extrabold text-emerald-300 font-mono uppercase" x-text="'#' + ord.id + ' · ' + ord.order_type"></span>
+                                    <span x-show="ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📱 QR CLIENTE</span>
+                                </div>
                                 <h4 class="text-lg font-extrabold text-white leading-tight" x-text="ord.table_or_customer"></h4>
+                                <p x-show="ord.guest_name" class="text-xs font-bold text-orange-300 mt-0.5" x-text="'👤 Cliente: ' + ord.guest_name"></p>
                             </div>
                             <span class="bg-emerald-500 text-slate-950 px-2.5 py-1 rounded-xl text-xs font-extrabold">LISTA</span>
                         </div>
@@ -3310,6 +3328,7 @@
                         <p style="text-align:center;margin:2px 0;"><b>COMANDA / PRE-CUENTA #${ord.id}</b></p>
                         <hr>
                         <p style="margin:2px 0;"><b>Mesa/Cliente:</b> ${ord.table_or_customer}</p>
+                        ${ord.guest_name ? `<p style="margin:2px 0;"><b>A nombre de:</b> ${ord.guest_name}</p>` : ''}
                         <p style="margin:2px 0;"><b>Tipo:</b> ${(ord.order_type || '').toUpperCase()}</p>
                         <p style="margin:2px 0;"><b>Hora:</b> ${ord.created_at || ''}</p>
                         ${ord.notes ? `<p style="margin:4px 0;"><b>Nota:</b> ${ord.notes}</p>` : ''}
@@ -3343,10 +3362,19 @@
                 },
 
                 async cancelOrder(orderId) {
-                    if (!confirm(`¿Cancelar la orden #${orderId}?`)) return;
-                    const res = await fetch(`../api/orders.php?id=${orderId}`, { method: 'DELETE' });
-                    const data = await res.json();
-                    if (data.success) await this.loadOrders();
+                    if (!confirm(`¿Cancelar la orden #${orderId} (En Espera)? Solo el personal o encargado puede realizar esta acción.`)) return;
+                    try {
+                        const res = await fetch(`../api/orders.php?id=${orderId}`, { method: 'DELETE' });
+                        const data = await res.json();
+                        if (data.success) {
+                            await this.loadOrders();
+                        } else {
+                            alert(data.error || 'No se pudo cancelar la orden');
+                            await this.loadOrders();
+                        }
+                    } catch (e) {
+                        alert('Error de conexión al cancelar la orden');
+                    }
                 },
 
                 sendOrderToPos(order) {
@@ -3367,25 +3395,32 @@
                         };
                     });
 
+                    const ticketLabel = order.guest_name
+                        ? `${order.table_or_customer || ('Orden #' + order.id)} · ${order.guest_name}`
+                        : (order.table_or_customer || `Orden #${order.id}`);
+                    const customerDisplay = order.guest_name
+                        ? `${order.table_or_customer ? order.table_or_customer + ' - ' : ''}${order.guest_name}`
+                        : (order.table_or_customer || '');
+
                     // Si la orden ya está abierta en un ticket, actualizarla y seleccionarla sin duplicar
                     const existingTicketIdx = this.tickets.findIndex(t => t.order_id == order.id);
                     if (existingTicketIdx !== -1) {
                         this.tickets[existingTicketIdx].items = mappedItems;
-                        this.tickets[existingTicketIdx].name = order.table_or_customer || `Orden #${order.id}`;
-                        this.tickets[existingTicketIdx].customer_name = order.table_or_customer || '';
+                        this.tickets[existingTicketIdx].name = ticketLabel;
+                        this.tickets[existingTicketIdx].customer_name = customerDisplay;
                         this.activeTicketIndex = existingTicketIdx;
                     } else if (this.currentTicket && this.currentTicket.items.length === 0 && !this.currentTicket.order_id) {
-                        this.currentTicket.name = order.table_or_customer || `Orden #${order.id}`;
-                        this.currentTicket.customer_name = order.table_or_customer || '';
+                        this.currentTicket.name = ticketLabel;
+                        this.currentTicket.customer_name = customerDisplay;
                         this.currentTicket.items = mappedItems;
                         this.currentTicket.order_id = order.id;
                     } else {
                         this.tickets.push({
                             id: Date.now(),
-                            name: order.table_or_customer || `Orden #${order.id}`,
+                            name: ticketLabel,
                             items: mappedItems,
                             customer_id: 1,
-                            customer_name: order.table_or_customer || '',
+                            customer_name: customerDisplay,
                             payment_method: 'cash',
                             ecf_type: '32',
                             include_tip: false,
