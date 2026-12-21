@@ -11,6 +11,10 @@
     <link rel="icon" type="image/png" href="assets/icon-192.png">
     <link rel="apple-touch-icon" href="assets/icon-192.png">
     <title>Asados POS Pro - Menú QR, Parrilla & Facturación DGII</title>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Tailwind CSS v3 -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -18,8 +22,75 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Estilos de Impresión Térmica (80mm / 58mm) -->
+    <!-- Estilos Visuales Premium & Impresión Térmica -->
     <style>
+        :root {
+            --pos-accent: #f97316;
+            --pos-accent-2: #f59e0b;
+            --pos-glow-1: rgba(249, 115, 22, 0.15);
+            --pos-glow-2: rgba(16, 185, 129, 0.08);
+        }
+        [data-pos-theme="sapphire"] {
+            --pos-accent: #6366f1;
+            --pos-accent-2: #0ea5e9;
+            --pos-glow-1: rgba(99, 102, 241, 0.17);
+            --pos-glow-2: rgba(14, 165, 233, 0.09);
+        }
+        [data-pos-theme="emerald"] {
+            --pos-accent: #10b981;
+            --pos-accent-2: #14b8a6;
+            --pos-glow-1: rgba(16, 185, 129, 0.16);
+            --pos-glow-2: rgba(245, 158, 11, 0.08);
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: #080c14;
+            background-image:
+                radial-gradient(at 0% 0%, var(--pos-glow-1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, var(--pos-glow-2) 0px, transparent 48%);
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+        }
+        /* Scrollbars oscuros ultradelgados */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+        }
+        *::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        *::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        *::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.35);
+            border-radius: 9999px;
+        }
+        *::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.55);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .pos-active-pill {
+            background: linear-gradient(135deg, var(--pos-accent), var(--pos-accent-2));
+            color: #ffffff !important;
+            box-shadow: 0 6px 18px -4px var(--pos-glow-1), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+        .pos-card-surface {
+            background: linear-gradient(165deg, rgba(30, 41, 59, 0.78) 0%, rgba(15, 23, 42, 0.94) 100%);
+            box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        .pos-card-surface:hover {
+            background: linear-gradient(165deg, rgba(36, 49, 70, 0.88) 0%, rgba(17, 26, 46, 0.98) 100%);
+            box-shadow: 0 18px 32px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
         @media print {
             body * {
                 visibility: hidden !important;
@@ -37,7 +108,7 @@
         }
     </style>
 </head>
-<body class="h-full font-sans text-slate-100 antialiased flex flex-col overflow-hidden" x-data="posApp()">
+<body class="h-full text-slate-100 antialiased flex flex-col overflow-hidden" x-data="posApp()" :data-pos-theme="posTheme">
 
     <!-- Notification Toast Barcode Scan Error -->
     <div x-show="scanNotification" x-transition class="fixed top-4 right-4 bg-rose-600 text-white font-bold px-4 py-3 rounded-2xl shadow-2xl z-50 flex items-center space-x-2 text-xs border border-rose-400">
@@ -73,73 +144,97 @@
         </div>
     </div>
 
-    <!-- Header / Barra Superior (Solo visible al estar autenticado) -->
-    <header x-show="currentUser" class="bg-slate-800 border-b border-slate-700 px-6 py-3 flex justify-between items-center shadow-lg shrink-0">
-        <div class="flex items-center space-x-3">
-            <img src="assets/pizza-logo.png" alt="Logo" class="w-10 h-10 rounded-xl shadow-md border border-orange-500/40 object-cover">
-            <div>
-                <h1 class="text-base font-bold tracking-wide">POS Pro <span class="text-xs bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded-full border border-orange-500/40" x-text="business.dgii_enabled == 1 ? 'DGII e-CF' : 'Modo Comercial'"></span></h1>
-                <p class="text-[11px] text-slate-400" x-text="business.business_name || 'Pizzería POS'"></p>
+    <!-- Header / Barra Superior (Glassmorphic sin solapamientos) -->
+    <header x-show="currentUser" class="bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/90 px-4 lg:px-5 py-2.5 flex items-center justify-between gap-3 shadow-xl shrink-0 z-20">
+        <!-- Marca (shrink-0 para nunca solaparse con los módulos) -->
+        <div class="flex items-center space-x-2.5 shrink-0">
+            <div class="relative">
+                <img src="assets/asados-logo.png" alt="Logo" class="w-10 h-10 rounded-xl shadow-lg ring-2 ring-orange-500/40 object-cover">
+                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950"></span>
+            </div>
+            <div class="leading-tight">
+                <div class="flex items-center space-x-1.5">
+                    <h1 class="text-sm xl:text-base font-extrabold tracking-tight text-white">POS Pro</h1>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                          :class="business.dgii_enabled == 1 ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' : 'bg-orange-500/15 text-orange-300 border-orange-500/35'"
+                          x-text="business.dgii_enabled == 1 ? 'e-CF' : 'Comercial'"></span>
+                </div>
+                <p class="text-[11px] text-slate-400 font-medium max-w-[130px] xl:max-w-[190px] truncate" x-text="business.business_name || 'Restaurante & Asados'"></p>
             </div>
         </div>
 
-        <!-- Navegación por Módulos Filtrados según Rol -->
-        <nav class="hidden md:flex space-x-1 bg-slate-900/80 p-1 rounded-2xl border border-slate-700">
-            <button x-show="isTabAllowed('pos')" @click="activeTab = 'pos'; $nextTick(() => focusBarcodeSearch())" :class="activeTab === 'pos' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+        <!-- Navegación por Módulos Filtrados según Rol (Scrollable limpio sin barra blanca) -->
+        <nav class="hidden md:flex items-center space-x-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800/90 overflow-x-auto no-scrollbar min-w-0 shadow-inner">
+            <button x-show="isTabAllowed('pos')" @click="activeTab = 'pos'; $nextTick(() => focusBarcodeSearch())" :class="activeTab === 'pos' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-cash-register"></i><span>POS</span>
             </button>
-            <button x-show="isTabAllowed('orders')" @click="activeTab = 'orders'; loadOrders()" :class="activeTab === 'orders' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+            <button x-show="isTabAllowed('orders')" @click="activeTab = 'orders'; loadOrders()" :class="activeTab === 'orders' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-bell-concierge"></i><span>Órdenes</span>
             </button>
-            <button x-show="isTabAllowed('kitchen')" @click="activeTab = 'kitchen'; loadOrders()" :class="activeTab === 'kitchen' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+            <button x-show="isTabAllowed('kitchen')" @click="activeTab = 'kitchen'; loadOrders()" :class="activeTab === 'kitchen' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-fire-burner"></i><span>Cocina</span>
-                <span x-show="ordersList.filter(o => o.status === 'pending').length > 0" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold" x-text="ordersList.filter(o => o.status === 'pending').length"></span>
+                <span x-show="ordersList.filter(o => o.status === 'pending').length > 0" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold shadow animate-pulse" x-text="ordersList.filter(o => o.status === 'pending').length"></span>
             </button>
-            <button x-show="isTabAllowed('qr_tables')" @click="activeTab = 'qr_tables'; loadQrTables()" :class="activeTab === 'qr_tables' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+            <button x-show="isTabAllowed('qr_tables')" @click="activeTab = 'qr_tables'; loadQrTables()" :class="activeTab === 'qr_tables' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-qrcode"></i><span>Mesas & QR</span>
             </button>
-            <button x-show="isTabAllowed('inventory')" @click="activeTab = 'inventory'; loadInventory()" :class="activeTab === 'inventory' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+            <button x-show="isTabAllowed('inventory')" @click="activeTab = 'inventory'; loadInventory()" :class="activeTab === 'inventory' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-boxes-stacked"></i><span>Inventario</span>
             </button>
-            <button x-show="isTabAllowed('customers')" @click="activeTab = 'customers'; loadCustomers()" :class="activeTab === 'customers' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+            <button x-show="isTabAllowed('customers')" @click="activeTab = 'customers'; loadCustomers()" :class="activeTab === 'customers' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-users"></i><span>Clientes</span>
             </button>
-            <button x-show="isTabAllowed('reports')" @click="activeTab = 'reports'; loadReports()" :class="activeTab === 'reports' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+            <button x-show="isTabAllowed('reports')" @click="activeTab = 'reports'; loadReports()" :class="activeTab === 'reports' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-chart-line"></i><span>Ventas</span>
             </button>
-            <button x-show="isTabAllowed('cash')" @click="activeTab = 'cash'; loadCashStatus()" :class="activeTab === 'cash' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+            <button x-show="isTabAllowed('cash')" @click="activeTab = 'cash'; loadCashStatus()" :class="activeTab === 'cash' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-vault"></i><span>Caja</span>
             </button>
-            <button x-show="isTabAllowed('users')" @click="activeTab = 'users'; loadUsers()" :class="activeTab === 'users' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
+            <button x-show="isTabAllowed('users')" @click="activeTab = 'users'; loadUsers()" :class="activeTab === 'users' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-user-gear"></i><span>Usuarios</span>
             </button>
-            <button x-show="isTabAllowed('dgii_config')" @click="activeTab = 'dgii_config'; loadBusinessConfig()" :class="activeTab === 'dgii_config' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5">
-                <i class="fa-solid fa-shield-halved"></i><span>Config. DGII</span>
+            <button x-show="isTabAllowed('dgii_config')" @click="activeTab = 'dgii_config'; loadBusinessConfig()" :class="activeTab === 'dgii_config' ? 'pos-active-pill' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'" class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0">
+                <i class="fa-solid fa-shield-halved"></i><span>DGII</span>
             </button>
         </nav>
 
-        <div class="flex items-center space-x-2 sm:space-x-3">
+        <!-- Acciones Derecha (shrink-0) -->
+        <div class="flex items-center space-x-2 shrink-0">
+            <!-- Selector Rápido de Ambiente / Tema Visual -->
+            <button type="button" @click="cyclePosTheme()"
+                    class="bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs px-2.5 py-2 rounded-xl font-bold transition-all flex items-center space-x-1.5 shadow-sm"
+                    title="Cambiar estilo visual del POS">
+                <span x-text="posTheme === 'ember' ? '🔥' : (posTheme === 'sapphire' ? '💎' : '🌿')"></span>
+                <span class="hidden 2xl:inline text-[11px]" x-text="posTheme === 'ember' ? 'Brasas' : (posTheme === 'sapphire' ? 'Zafiro' : 'Esmeralda')"></span>
+            </button>
+
             <button x-show="canInstallPwa" @click="installPwaApp()" type="button"
-                    class="bg-orange-600 hover:bg-orange-500 text-white text-xs px-3 py-1.5 rounded-xl font-bold shadow transition-all flex items-center space-x-1.5"
+                    class="bg-orange-600 hover:bg-orange-500 text-white text-xs px-2.5 py-2 rounded-xl font-bold shadow transition-all flex items-center space-x-1.5"
                     title="Instalar como aplicación en este equipo">
                 <i class="fa-solid fa-download"></i>
-                <span class="hidden sm:inline">Instalar App</span>
+                <span class="hidden xl:inline">App</span>
             </button>
+
             <!-- Toggle Modo DGII / Sin DGII (Solo Admin) -->
             <template x-if="currentUser?.role_name === 'Administrador'">
-                <button @click="toggleDgiiMode()" :class="business.dgii_enabled == 1 ? 'bg-indigo-600/20 text-indigo-400 border-indigo-500/40' : 'bg-slate-700 text-slate-300 border-slate-600'" class="text-xs px-3 py-1.5 rounded-xl border font-semibold transition-all flex items-center space-x-1.5" title="Cambiar modo fiscal">
-                    <i class="fa-solid fa-shield-halved"></i>
-                    <span x-text="business.dgii_enabled == 1 ? 'DGII Activado' : 'Sin DGII (Comercial)'"></span>
+                <button @click="toggleDgiiMode()"
+                        :class="business.dgii_enabled == 1 ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' : 'bg-slate-900 text-slate-300 border-slate-700/80 hover:border-slate-600'"
+                        class="text-xs px-2.5 py-2 rounded-xl border font-bold transition-all flex items-center space-x-1.5"
+                        title="Cambiar entre Modo Comercial y Facturación Electrónica DGII">
+                    <i class="fa-solid fa-shield-halved text-[11px]" :class="business.dgii_enabled == 1 ? 'text-indigo-400' : 'text-slate-400'"></i>
+                    <span class="hidden xl:inline text-[11px]" x-text="business.dgii_enabled == 1 ? 'DGII Activo' : 'Sin DGII'"></span>
                 </button>
             </template>
 
-            <!-- Usuario Conectado e Insignia de Rol -->
-            <div class="text-right flex items-center space-x-3 bg-slate-900/60 px-3 py-1.5 rounded-2xl border border-slate-700">
-                <div>
-                    <p class="text-xs font-bold text-white" x-text="currentUser?.name || 'Usuario'"></p>
-                    <p class="text-[10px] font-semibold text-indigo-400" x-text="currentUser?.role_name || 'Rol'"></p>
+            <!-- Usuario Conectado -->
+            <div class="flex items-center space-x-2 bg-slate-900/90 pl-2.5 pr-2 py-1.5 rounded-2xl border border-slate-800">
+                <div class="w-7 h-7 rounded-xl pos-active-pill flex items-center justify-center text-xs font-extrabold uppercase shrink-0"
+                     x-text="(currentUser?.name || 'U').slice(0, 1)"></div>
+                <div class="hidden xl:block text-left leading-tight">
+                    <p class="text-xs font-bold text-white max-w-[115px] truncate" x-text="currentUser?.name || 'Usuario'"></p>
+                    <p class="text-[10px] font-semibold text-orange-300" x-text="currentUser?.role_name || 'Rol'"></p>
                 </div>
-                <button @click="logout()" class="text-slate-400 hover:text-rose-400 text-xs p-1 transition-colors" title="Cerrar Sesión">
+                <button @click="logout()" class="text-slate-400 hover:text-rose-400 text-xs p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors" title="Cerrar Sesión">
                     <i class="fa-solid fa-right-from-bracket"></i>
                 </button>
             </div>
@@ -162,77 +257,141 @@
 
     <!-- ==================== MÓDULO 1: POS (PUNTO DE VENTA) ==================== -->
     <main x-show="currentUser && activeTab === 'pos'" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-        <!-- Izquierda: Catálogo -->
-        <section class="lg:col-span-7 xl:col-span-8 flex flex-col min-h-0 p-4 lg:p-6 overflow-y-auto bg-slate-900/50">
-            <div class="mb-6 flex flex-col sm:flex-row gap-3">
+        <!-- Izquierda: Catálogo Gastronómico / Comercial -->
+        <section class="lg:col-span-7 xl:col-span-8 flex flex-col min-h-0 p-4 lg:p-5 overflow-y-auto">
+            <!-- Fila 1: Buscador amplio + Indicadores rápidos (nunca se aplasta con las categorías) -->
+            <div class="mb-3.5 flex items-center gap-2.5">
                 <div class="relative flex-1">
-                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
-                        <i class="fa-solid fa-barcode text-indigo-400"></i>
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 pointer-events-none">
+                        <i class="fa-solid fa-magnifying-glass text-orange-400 text-sm"></i>
                     </span>
-                    <input type="text" x-ref="barcodeInput" x-model="searchQuery" @keydown.enter.prevent="handleBarcodeScan()" placeholder="Escanea el código de barras de fábrica o busca por nombre..."
-                           class="w-full pl-11 pr-4 py-3.5 bg-slate-800 border-2 border-indigo-500/50 focus:border-indigo-500 rounded-2xl text-sm focus:outline-none transition-all shadow-inner text-white font-medium placeholder-slate-400">
-                </div>
-                <div class="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
-                    <button @click="selectedCategory = 'all'" :class="selectedCategory === 'all' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-4 py-3 rounded-2xl text-sm font-medium transition-all whitespace-nowrap border border-slate-700">
-                        Todos
+                    <input type="text" x-ref="barcodeInput" x-model="searchQuery" @keydown.enter.prevent="handleBarcodeScan()"
+                           placeholder="Escanea código de barras o busca plato, corte, bebida..."
+                           class="w-full pl-11 pr-20 py-3 bg-slate-900/90 border border-slate-700/90 focus:border-orange-500 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all shadow-inner text-white font-medium placeholder-slate-400">
+                    <button x-show="searchQuery" type="button" @click="searchQuery = ''; focusBarcodeSearch()"
+                            class="absolute inset-y-0 right-12 flex items-center px-2 text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-circle-xmark"></i>
                     </button>
-                    <template x-for="cat in categories" :key="cat">
-                        <button @click="selectedCategory = cat" :class="selectedCategory === cat ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-4 py-3 rounded-2xl text-sm font-medium transition-all whitespace-nowrap border border-slate-700" x-text="cat">
-                        </button>
-                    </template>
+                    <span class="hidden sm:flex absolute inset-y-0 right-3 items-center pointer-events-none">
+                        <kbd class="text-[10px] font-mono text-slate-400 bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded-md">SCAN</kbd>
+                    </span>
                 </div>
+                <div class="hidden sm:flex items-center space-x-2 bg-slate-900/90 border border-slate-800 px-3.5 py-3 rounded-2xl text-xs font-bold text-slate-300 shrink-0">
+                    <span class="w-2 h-2 rounded-full" :class="cashStatus.status === 'open' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-400'"></span>
+                    <span class="font-mono text-white" x-text="filteredProducts.length"></span>
+                    <span class="text-slate-400 text-[11px]">ítems</span>
+                </div>
+            </div>
+
+            <!-- Fila 2: Carrusel de Categorías con Íconos Inteligentes (sin barra blanca) -->
+            <div class="mb-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 shrink-0">
+                <button type="button" @click="selectedCategory = 'all'"
+                        :class="selectedCategory === 'all' ? 'pos-active-pill border-transparent' : 'bg-slate-900/85 text-slate-300 hover:bg-slate-800 hover:text-white border-slate-800'"
+                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap border flex items-center space-x-1.5 shrink-0">
+                    <i class="fa-solid fa-border-all text-[11px]"></i>
+                    <span>Todos</span>
+                </button>
+                <template x-for="cat in categories" :key="cat">
+                    <button type="button" @click="selectedCategory = cat"
+                            :class="selectedCategory === cat ? 'pos-active-pill border-transparent' : 'bg-slate-900/85 text-slate-300 hover:bg-slate-800 hover:text-white border-slate-800'"
+                            class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap border flex items-center space-x-1.5 shrink-0">
+                        <i class="fa-solid text-[11px]"
+                           :class="[getCategoryMeta(cat).icon, selectedCategory === cat ? 'text-white' : getCategoryMeta(cat).iconColor]"></i>
+                        <span x-text="cat"></span>
+                    </button>
+                </template>
             </div>
 
             <!-- Barra Rápida de Órdenes por Cobrar (Sin salir del POS) -->
-            <div x-show="ordersList.length > 0" class="mb-4 bg-slate-800/90 border border-indigo-500/30 rounded-2xl p-3 space-y-2">
+            <div x-show="ordersList.length > 0" class="mb-4 bg-slate-900/90 border border-amber-500/30 rounded-2xl p-3 space-y-2 shadow-lg shrink-0">
                 <div class="flex justify-between items-center text-xs">
-                    <span class="font-bold text-indigo-300 flex items-center space-x-1.5">
-                        <i class="fa-solid fa-bell-concierge text-amber-400"></i>
-                        <span>Órdenes Abiertas / Listas para Cobrar (<span x-text="ordersList.length"></span>)</span>
+                    <span class="font-extrabold text-amber-200 flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                            <i class="fa-solid fa-bell-concierge text-[11px]"></i>
+                        </span>
+                        <span>Órdenes Abiertas / Listas para Cobrar (<span class="font-mono" x-text="ordersList.length"></span>)</span>
                     </span>
-                    <button type="button" @click="loadOrders()" class="text-[11px] text-slate-400 hover:text-white"><i class="fa-solid fa-rotate mr-1"></i>Actualizar</button>
+                    <button type="button" @click="loadOrders()" class="text-[11px] text-slate-400 hover:text-white font-semibold"><i class="fa-solid fa-rotate mr-1"></i>Actualizar</button>
                 </div>
-                <div class="flex gap-2 overflow-x-auto pb-1">
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
                     <template x-for="ord in [...ordersList].sort((a,b) => (a.status === 'ready' ? -1 : 1) - (b.status === 'ready' ? -1 : 1))" :key="'pos-ord-' + ord.id">
                         <button type="button" @click="sendOrderToPos(ord)"
                                 :class="{
-                                    'bg-emerald-600/20 border-emerald-500/60 hover:bg-emerald-600/30 text-emerald-200': ord.status === 'ready',
-                                    'bg-sky-600/15 border-sky-500/40 hover:bg-sky-600/25 text-sky-200': ord.status === 'preparing',
-                                    'bg-amber-600/15 border-amber-500/40 hover:bg-amber-600/25 text-amber-200': ord.status === 'pending'
+                                    'bg-emerald-500/15 border-emerald-500/60 hover:bg-emerald-500/25 text-emerald-100': ord.status === 'ready',
+                                    'bg-sky-500/15 border-sky-500/45 hover:bg-sky-500/25 text-sky-100': ord.status === 'preparing',
+                                    'bg-amber-500/15 border-amber-500/45 hover:bg-amber-500/25 text-amber-100': ord.status === 'pending'
                                 }"
-                                class="px-3 py-2 rounded-xl border text-left transition-all whitespace-nowrap flex items-center space-x-2.5 shrink-0 shadow-sm">
+                                class="px-3 py-2 rounded-xl border text-left transition-all whitespace-nowrap flex items-center space-x-3 shrink-0 shadow-sm">
                             <div>
-                                <div class="text-xs font-bold flex items-center space-x-1.5">
+                                <div class="text-xs font-extrabold flex items-center space-x-1.5">
                                     <span x-text="'#' + ord.id + ' ' + ord.table_or_customer + (ord.guest_name ? ' · ' + ord.guest_name : '')"></span>
                                     <span x-show="ord.source === 'qr'" class="text-[9px] bg-orange-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold">📱 QR</span>
                                     <span x-show="ord.bill_requested == 1" class="text-[9px] bg-rose-500 text-white px-1.5 py-0.5 rounded font-extrabold animate-pulse">🧾 CUENTA</span>
-                                    <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-black/30 font-extrabold"
+                                    <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-black/35 font-extrabold"
                                           x-text="ord.status === 'ready' ? 'LISTA' : (ord.status === 'preparing' ? 'PREPARANDO' : 'EN ESPERA')"></span>
                                 </div>
-                                <div class="text-[10px] opacity-80 font-mono"
+                                <div class="text-[10px] opacity-85 font-mono mt-0.5"
                                      x-text="(ord.items || []).length + ' ítem(s) · Sub RD$' + (ord.items || []).reduce((s, it) => s + (parseFloat(it.quantity) * parseFloat(it.unit_price)), 0).toFixed(0)"></div>
                             </div>
-                            <span class="bg-white/10 px-2 py-1 rounded-lg text-[10px] font-bold">Cobrar →</span>
+                            <span class="bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg text-[10px] font-extrabold">Cobrar →</span>
                         </button>
                     </template>
                 </div>
             </div>
 
-            <!-- Grid Productos -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 pb-20">
+            <!-- Grid Productos con Identidad Visual por Categoría -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 pb-20">
                 <template x-for="product in filteredProducts" :key="product.id">
                     <div @click="addToCart(product); playBeep('success')"
-                         class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500/50 rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 transform hover:-translate-y-1 shadow-lg group">
+                         :class="[
+                             getCartProductQty(product.id) > 0
+                                 ? 'border-orange-500/80 ring-1 ring-orange-500/30'
+                                 : ('border-slate-800/90 ' + getCategoryMeta(product.category_name).hoverBorder),
+                             (product.product_type !== 'prepared' && parseInt(product.stock) <= 0) ? 'opacity-60' : ''
+                         ]"
+                         class="pos-card-surface relative overflow-hidden border rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer transition-all duration-200 transform hover:-translate-y-1 group">
+
+                        <!-- Franja superior de color según categoría -->
+                        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-90"
+                             :class="getCategoryMeta(product.category_name).bar"></div>
+
                         <div>
-                            <div class="flex justify-between items-start mb-2">
-                                <span class="text-[10px] bg-indigo-500/20 text-indigo-400 font-semibold px-2 py-0.5 rounded-full border border-indigo-500/30" x-text="product.category_name || 'General'"></span>
-                                <span class="text-xs font-mono text-slate-400" x-text="product.product_type === 'prepared' ? 'Menú / Pizza' : 'Stock: ' + product.stock"></span>
+                            <div class="flex justify-between items-center gap-1.5 mb-2.5 pt-0.5">
+                                <span :class="getCategoryMeta(product.category_name).badge"
+                                      class="inline-flex items-center space-x-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full border truncate max-w-[70%]">
+                                    <i class="fa-solid text-[9px]" :class="getCategoryMeta(product.category_name).icon"></i>
+                                    <span class="truncate" x-text="product.category_name || 'Menú'"></span>
+                                </span>
+
+                                <!-- Insignia dinámica: Cantidad en carrito / Cocina / Stock -->
+                                <template x-if="getCartProductQty(product.id) > 0">
+                                    <span class="bg-orange-500 text-slate-950 text-[10px] font-extrabold font-mono px-2 py-0.5 rounded-full shadow"
+                                          x-text="getCartProductQty(product.id) + 'x'"></span>
+                                </template>
+                                <template x-if="getCartProductQty(product.id) === 0 && product.product_type === 'prepared'">
+                                    <span class="text-[10px] font-bold text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                        <i class="fa-solid fa-fire-burner text-[9px] mr-0.5"></i>Cocina
+                                    </span>
+                                </template>
+                                <template x-if="getCartProductQty(product.id) === 0 && product.product_type !== 'prepared'">
+                                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full whitespace-nowrap border"
+                                          :class="parseInt(product.stock) <= 0
+                                              ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                                              : (parseInt(product.stock) <= 5 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-900/80 text-slate-400 border-slate-800')"
+                                          x-text="parseInt(product.stock) <= 0 ? 'Agotado' : ('Stock ' + product.stock)"></span>
+                                </template>
                             </div>
-                            <h3 class="text-sm font-semibold text-slate-200 group-hover:text-indigo-400 transition-colors line-clamp-2" x-text="product.name"></h3>
+
+                            <h3 class="text-sm font-bold text-slate-100 group-hover:text-white transition-colors line-clamp-2 leading-snug" x-text="product.name"></h3>
                         </div>
-                        <div class="mt-4 flex items-center justify-between">
-                            <span class="text-base font-bold text-emerald-400" x-text="'RD$' + parseFloat(product.sale_price).toFixed(2)"></span>
-                            <div class="w-8 h-8 rounded-xl bg-indigo-600/20 group-hover:bg-indigo-600 text-indigo-400 group-hover:text-white flex items-center justify-center transition-all">
+
+                        <div class="mt-3.5 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
+                            <div class="flex items-baseline space-x-0.5">
+                                <span class="text-[11px] font-bold text-emerald-400/80">RD$</span>
+                                <span class="text-base sm:text-lg font-extrabold text-emerald-400 font-mono tracking-tight" x-text="parseFloat(product.sale_price).toFixed(2)"></span>
+                            </div>
+                            <div :class="getCategoryMeta(product.category_name).btnHover"
+                                 class="w-8 h-8 rounded-xl bg-slate-800/90 border border-slate-700/80 text-slate-300 flex items-center justify-center transition-all duration-200 shadow-sm group-active:scale-90">
                                 <i class="fa-solid fa-plus text-xs"></i>
                             </div>
                         </div>
@@ -241,66 +400,70 @@
             </div>
         </section>
 
-        <!-- Derecha: Carrito & Cobro Multi-Ticket -->
-        <section class="lg:col-span-5 xl:col-span-4 bg-slate-800 border-l border-slate-700 flex flex-col h-full min-h-0 overflow-hidden shadow-2xl z-10">
+        <!-- Derecha: Terminal de Ticket & Cobro Multi-Ticket -->
+        <section class="lg:col-span-5 xl:col-span-4 bg-slate-950/90 backdrop-blur-xl border-l border-slate-800/90 flex flex-col h-full min-h-0 overflow-hidden shadow-2xl z-10">
 
             <!-- Barra de Pestañas Multi-Ticket / Ventas Simultáneas -->
-            <div class="p-2 border-b border-slate-700 bg-slate-900/90 flex items-center space-x-2 overflow-x-auto shrink-0">
+            <div class="p-2 border-b border-slate-800/90 bg-slate-950/95 flex items-center space-x-1.5 overflow-x-auto no-scrollbar shrink-0">
                 <template x-for="(t, idx) in tickets" :key="t.id">
                     <div @click="selectTicket(idx)"
-                         :class="idx === activeTicketIndex ? 'bg-indigo-600 text-white border-indigo-400 font-bold shadow' : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-slate-200'"
-                         class="px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition-all flex items-center space-x-2 whitespace-nowrap group">
+                         :class="idx === activeTicketIndex ? 'pos-active-pill border-transparent font-extrabold' : 'bg-slate-900 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-slate-200 font-semibold'"
+                         class="px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition-all flex items-center space-x-2 whitespace-nowrap group shrink-0">
                         <i class="fa-solid fa-receipt text-[11px]"></i>
                         <span x-text="t.name"></span>
-                        <span class="text-[10px] opacity-80 font-mono font-bold" x-text="'RD$' + getTicketTotal(t).toFixed(0)"></span>
-                        <button type="button" @click.stop="closeTicket(idx)" class="text-slate-400 group-hover:text-white hover:text-rose-400 ml-1 p-0.5" title="Cerrar ticket">
+                        <span class="text-[10px] opacity-90 font-mono font-bold bg-black/20 px-1.5 py-0.5 rounded-md" x-text="'RD$' + getTicketTotal(t).toFixed(0)"></span>
+                        <button type="button" @click.stop="closeTicket(idx)" class="opacity-75 hover:opacity-100 hover:text-rose-200 ml-0.5 p-0.5" title="Cerrar ticket">
                             <i class="fa-solid fa-xmark text-xs"></i>
                         </button>
                     </div>
                 </template>
-                <button type="button" @click="addNewTicket()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-400 hover:text-indigo-300 border border-slate-700 text-xs font-semibold transition-all flex items-center space-x-1 whitespace-nowrap shadow" title="Abrir nuevo ticket en espera">
-                    <i class="fa-solid fa-plus text-xs"></i>
-                    <span>Nuevo Ticket</span>
+                <button type="button" @click="addNewTicket()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-orange-300 hover:text-orange-200 border border-dashed border-slate-700 hover:border-orange-500/50 text-xs font-bold transition-all flex items-center space-x-1 whitespace-nowrap shrink-0" title="Abrir nuevo ticket en espera">
+                    <i class="fa-solid fa-plus text-[11px]"></i>
+                    <span>Nuevo</span>
                 </button>
             </div>
 
             <!-- Encabezado Ticket Activo -->
-            <div class="px-3.5 py-2 border-b border-slate-700 flex justify-between items-center bg-slate-800/90 shrink-0 gap-2">
+            <div class="px-3.5 py-2.5 border-b border-slate-800/90 flex justify-between items-center bg-slate-900/70 shrink-0 gap-2">
                 <div class="flex items-center space-x-2 min-w-0">
-                    <i class="fa-solid fa-cart-shopping text-indigo-400 text-sm"></i>
-                    <span class="font-bold text-sm truncate" x-text="currentTicket ? currentTicket.name : 'Ticket de Venta'"></span>
-                    <span x-show="business.dgii_enabled == 0" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap">Ticket Comercial</span>
+                    <span class="w-7 h-7 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-cart-shopping text-xs"></i>
+                    </span>
+                    <span class="font-extrabold text-sm text-white truncate" x-text="currentTicket ? currentTicket.name : 'Ticket de Venta'"></span>
+                    <span x-show="cart.length > 0" class="bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold whitespace-nowrap"
+                          x-text="cart.reduce((s, i) => s + parseFloat(i.quantity || 0), 0) + ' u.'"></span>
+                    <span x-show="business.dgii_enabled == 0" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap">Comercial</span>
                 </div>
-                <button @click="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors shrink-0">
-                    <i class="fa-solid fa-trash-can mr-1"></i> Vaciar
+                <button @click="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-bold px-2.5 py-1 rounded-lg hover:bg-rose-500/10 transition-colors shrink-0">
+                    <i class="fa-solid fa-trash-can mr-1"></i>Vaciar
                 </button>
             </div>
 
             <!-- Selector Cliente y Tipo e-CF (Compacto) -->
-            <div class="px-3.5 py-2 border-b border-slate-700 bg-slate-800/50 space-y-1.5 shrink-0">
+            <div class="px-3.5 py-2.5 border-b border-slate-800/90 bg-slate-900/40 space-y-2 shrink-0">
                 <div class="grid gap-2" :class="selectedCustomer == 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'">
                     <div>
-                        <div class="flex justify-between items-center mb-0.5">
-                            <label class="text-[11px] font-medium text-slate-400">Cliente (RNC/Cédula)</label>
-                            <button @click="openQuickCustomerModal()" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">+ Nuevo</button>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-[11px] font-semibold text-slate-400">Cliente (RNC/Cédula)</label>
+                            <button @click="openQuickCustomerModal()" class="text-[11px] text-orange-400 hover:text-orange-300 font-bold">+ Nuevo</button>
                         </div>
-                        <select x-model="selectedCustomer" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-500 text-slate-200">
+                        <select x-model="selectedCustomer" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-orange-500 text-slate-200 font-medium">
                             <template x-for="cust in customers" :key="cust.id">
                                 <option :value="cust.id" x-text="cust.business_name + ' (' + cust.rnc_cedula + ')'"></option>
                             </template>
                         </select>
                     </div>
                     <div x-show="selectedCustomer == 1">
-                        <label class="block text-[11px] font-medium text-slate-400 mb-0.5">Nombre en Ticket</label>
-                        <input type="text" x-model="customerName" placeholder="Ej: Juan Pérez, Mesa 4..."
-                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-500 text-slate-200 placeholder-slate-500">
+                        <label class="block text-[11px] font-semibold text-slate-400 mb-1">Nombre / Mesa en Ticket</label>
+                        <input type="text" x-model="customerName" placeholder="Ej: Mesa 2 - Luis..."
+                               class="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-orange-500 text-white font-semibold placeholder-slate-500">
                     </div>
                 </div>
 
                 <!-- Si DGII está activo, muestra selector e-CF -->
                 <div x-show="business.dgii_enabled == 1" class="flex items-center gap-2">
-                    <label class="text-[11px] font-medium text-slate-400 whitespace-nowrap">e-CF:</label>
-                    <select x-model="ecfType" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-500 text-slate-200">
+                    <label class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">e-CF:</label>
+                    <select x-model="ecfType" class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-orange-500 text-slate-200">
                         <option value="32">32 - Factura de Consumo e-CF</option>
                         <option value="31">31 - Factura de Crédito Fiscal e-CF</option>
                         <option value="34">34 - Nota de Crédito e-CF</option>
@@ -311,14 +474,14 @@
                 </div>
             </div>
 
-            <!-- Items Carrito (Amplio y legible) -->
-            <div class="flex-1 min-h-[180px] overflow-y-auto px-3.5 py-2 space-y-1.5 divide-y divide-slate-700/50">
+            <!-- Items Carrito (Tarjetas limpias de fácil lectura) -->
+            <div class="flex-1 min-h-[180px] overflow-y-auto px-3 py-2.5 space-y-2">
                 <template x-for="(item, index) in cart" :key="index">
-                    <div class="pt-1.5 first:pt-0 flex items-center justify-between gap-2">
+                    <div class="bg-slate-900/90 hover:bg-slate-900 border border-slate-800/90 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 transition-colors shadow-sm">
                         <div class="flex-1 min-w-0">
-                            <h4 class="text-xs sm:text-sm font-semibold text-slate-100 truncate" x-text="item.name"></h4>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <p class="text-[11px] text-slate-400" x-text="'RD$' + parseFloat(item.sale_price).toFixed(2) + ' c/u'"></p>
+                            <h4 class="text-xs sm:text-sm font-bold text-white truncate" x-text="item.name"></h4>
+                            <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                <p class="text-[11px] text-slate-400 font-mono" x-text="'RD$' + parseFloat(item.sale_price).toFixed(2) + ' c/u'"></p>
                                 <button x-show="item.wholesale_price && parseFloat(item.wholesale_price) > 0"
                                         type="button" @click="toggleItemWholesale(index)"
                                         :class="item.use_wholesale ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-amber-300'"
@@ -328,66 +491,85 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="flex items-center space-x-1">
-                            <button @click="updateQuantity(index, -1)" class="w-6 h-6 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-[11px] text-slate-300 transition-colors">
+                        <div class="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5">
+                            <button @click="updateQuantity(index, -1)" class="w-6 h-6 rounded-lg hover:bg-slate-800 flex items-center justify-center text-[10px] text-slate-300 hover:text-white transition-colors">
                                 <i class="fa-solid fa-minus"></i>
                             </button>
                             <input type="number" min="1" x-model.number="item.quantity" @input="validateCartQuantity(index)" @change="validateCartQuantity(index)"
-                                   class="w-11 bg-slate-900 border border-slate-700 rounded-lg py-0.5 text-center font-bold text-xs text-indigo-400 focus:border-indigo-500 focus:outline-none font-mono">
-                            <button @click="updateQuantity(index, 1)" class="w-6 h-6 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-[11px] text-slate-300 transition-colors">
+                                   class="w-10 bg-transparent text-center font-extrabold text-xs text-orange-400 focus:outline-none font-mono">
+                            <button @click="updateQuantity(index, 1)" class="w-6 h-6 rounded-lg hover:bg-slate-800 flex items-center justify-center text-[10px] text-slate-300 hover:text-white transition-colors">
                                 <i class="fa-solid fa-plus"></i>
                             </button>
                         </div>
-                        <div class="text-right font-bold text-xs sm:text-sm text-emerald-400 w-18 font-mono" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(2)"></div>
+                        <div class="text-right font-extrabold text-xs sm:text-sm text-emerald-400 min-w-[74px] font-mono" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(2)"></div>
                     </div>
                 </template>
-                <div x-show="cart.length === 0" class="h-full flex flex-col items-center justify-center text-slate-500 py-8">
-                    <i class="fa-solid fa-basket-shopping text-3xl mb-2 text-slate-600"></i>
-                    <p class="text-xs">El carrito está vacío</p>
+                <div x-show="cart.length === 0" class="h-full flex flex-col items-center justify-center text-slate-500 py-10 px-4 text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-3 shadow-inner">
+                        <i class="fa-solid fa-receipt text-2xl text-slate-600"></i>
+                    </div>
+                    <p class="text-xs font-bold text-slate-400">Ticket listo para facturar</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Toca cualquier plato o escanea un código</p>
                 </div>
             </div>
 
-            <!-- Totales y Pago (Compacto) -->
-            <div class="px-3.5 py-2.5 border-t border-slate-700 bg-slate-800/90 space-y-2 shrink-0">
-                <div class="space-y-1">
+            <!-- Totales y Pago -->
+            <div class="p-3 border-t border-slate-800/90 bg-slate-900/80 space-y-2.5 shrink-0">
+                <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl px-3 py-2 space-y-1.5">
                     <div class="flex justify-between text-slate-400 text-[11px]">
-                        <span>Sub: <strong class="text-slate-200 font-mono" x-text="'RD$' + subtotal.toFixed(2)"></strong></span>
+                        <span>Subtotal: <strong class="text-slate-200 font-mono" x-text="'RD$' + subtotal.toFixed(2)"></strong></span>
                         <span>ITBIS incl.: <strong class="text-slate-200 font-mono" x-text="'RD$' + taxTotal.toFixed(2)"></strong></span>
                     </div>
-                    <label class="flex items-center justify-between text-[11px] cursor-pointer bg-slate-900/70 hover:bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1 transition-colors">
-                        <span class="flex items-center space-x-2 text-slate-300">
+                    <label class="flex items-center justify-between text-[11px] cursor-pointer rounded-xl px-2.5 py-1.5 border transition-colors"
+                           :class="includeTip ? 'bg-amber-500/15 border-amber-500/40 text-amber-200' : 'bg-slate-900/80 hover:bg-slate-900 border-slate-800 text-slate-300'">
+                        <span class="flex items-center space-x-2 font-semibold">
                             <input type="checkbox" x-model="includeTip" class="rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-amber-500">
                             <span>Propina Legal (10% opcional)</span>
                         </span>
-                        <span class="font-mono font-semibold" :class="includeTip ? 'text-amber-400' : 'text-slate-500'" x-text="'RD$' + tipAmount.toFixed(2)"></span>
+                        <span class="font-mono font-bold" :class="includeTip ? 'text-amber-300' : 'text-slate-500'" x-text="'RD$' + tipAmount.toFixed(2)"></span>
                     </label>
-                    <div class="flex justify-between items-center text-base sm:text-lg font-bold text-white pt-1 border-t border-slate-700">
-                        <span>Total a Pagar</span>
-                        <span class="text-emerald-400 font-mono" x-text="'RD$' + total.toFixed(2)"></span>
+                    <div class="flex justify-between items-baseline pt-1.5 border-t border-slate-800">
+                        <span class="text-sm font-extrabold text-white uppercase tracking-wide">Total a Pagar</span>
+                        <span class="text-xl font-extrabold text-emerald-400 font-mono tracking-tight" x-text="'RD$' + total.toFixed(2)"></span>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-5 gap-1">
-                    <button @click="paymentMethod = 'cash'" :class="paymentMethod === 'cash' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                <!-- Métodos de Pago con Color Propio -->
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button @click="paymentMethod = 'cash'"
+                            :class="paymentMethod === 'cash' ? 'bg-emerald-600 border-emerald-400 text-white shadow-lg shadow-emerald-600/25' : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
+                            class="py-2 rounded-xl text-[10px] font-bold border transition-all flex flex-col items-center justify-center">
                         <i class="fa-solid fa-money-bill-wave mb-0.5 text-xs"></i> Efectivo
                     </button>
-                    <button @click="paymentMethod = 'card'" :class="paymentMethod === 'card' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                    <button @click="paymentMethod = 'card'"
+                            :class="paymentMethod === 'card' ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-600/25' : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
+                            class="py-2 rounded-xl text-[10px] font-bold border transition-all flex flex-col items-center justify-center">
                         <i class="fa-solid fa-credit-card mb-0.5 text-xs"></i> Tarjeta
                     </button>
-                    <button @click="paymentMethod = 'transfer'" :class="paymentMethod === 'transfer' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                    <button @click="paymentMethod = 'transfer'"
+                            :class="paymentMethod === 'transfer' ? 'bg-sky-600 border-sky-400 text-white shadow-lg shadow-sky-600/25' : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
+                            class="py-2 rounded-xl text-[10px] font-bold border transition-all flex flex-col items-center justify-center">
                         <i class="fa-solid fa-mobile-screen mb-0.5 text-xs"></i> Transfer
                     </button>
-                    <button @click="paymentMethod = 'credit'" :class="paymentMethod === 'credit' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                    <button @click="paymentMethod = 'credit'"
+                            :class="paymentMethod === 'credit' ? 'bg-amber-600 border-amber-400 text-white shadow-lg shadow-amber-600/25' : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
+                            class="py-2 rounded-xl text-[10px] font-bold border transition-all flex flex-col items-center justify-center">
                         <i class="fa-solid fa-file-invoice mb-0.5 text-xs"></i> Crédito
                     </button>
-                    <button @click="paymentMethod = 'mixed'" :class="paymentMethod === 'mixed' ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'" class="py-1.5 rounded-xl text-[10px] font-semibold border transition-all flex flex-col items-center justify-center">
+                    <button @click="paymentMethod = 'mixed'"
+                            :class="paymentMethod === 'mixed' ? 'bg-purple-600 border-purple-400 text-white shadow-lg shadow-purple-600/25' : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
+                            class="py-2 rounded-xl text-[10px] font-bold border transition-all flex flex-col items-center justify-center">
                         <i class="fa-solid fa-layer-group mb-0.5 text-xs"></i> Mixto
                     </button>
                 </div>
 
                 <button @click="checkout()" :disabled="cart.length === 0 || loading"
-                        class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-2.5 rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center space-x-2 text-sm">
-                    <span x-show="!loading"><i class="fa-solid fa-check-to-slot mr-1.5"></i> <span x-text="business.dgii_enabled == 1 ? 'Procesar Venta & e-CF' : 'Procesar Venta & Imprimir Ticket'"></span></span>
+                        class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-extrabold py-3 rounded-xl shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center space-x-2 text-sm active:scale-[0.99]">
+                    <span x-show="!loading">
+                        <i class="fa-solid fa-check-to-slot mr-1.5"></i>
+                        <span x-text="business.dgii_enabled == 1 ? 'Procesar Venta & e-CF' : 'Procesar Venta & Imprimir Ticket'"></span>
+                        <span x-show="cart.length > 0" class="font-mono ml-1 bg-black/20 px-2 py-0.5 rounded-lg text-xs" x-text="'RD$' + total.toFixed(2)"></span>
+                    </span>
                     <span x-show="loading"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Procesando Venta...</span>
                 </button>
             </div>
@@ -537,7 +719,7 @@
                     <div class="p-3.5 border-b border-slate-800 space-y-2.5 shrink-0">
                         <div class="flex justify-between items-center">
                             <h2 class="font-bold text-sm text-white flex items-center space-x-2">
-                                <i class="fa-solid fa-pizza-slice text-orange-400"></i>
+                                <i class="fa-solid fa-fire-flame-curved text-orange-400"></i>
                                 <span x-text="editingOrderId ? 'Agregar platos a #' + editingOrderId : 'Nueva Comanda'"></span>
                             </h2>
                             <div class="flex items-center space-x-2">
@@ -2489,11 +2671,116 @@
             return {
                 currentDate: new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
                 activeTab: 'pos',
+                posTheme: 'ember',
                 business: { id: 1, business_name: 'Comercial Pro', dgii_enabled: 0 },
                 currentUser: null,
                 loginForm: { email: 'admin@pos.do', password: 'password' },
                 loginError: '',
                 scanNotification: '',
+
+                cyclePosTheme() {
+                    const order = ['ember', 'sapphire', 'emerald'];
+                    const next = order[(order.indexOf(this.posTheme) + 1) % order.length];
+                    this.posTheme = next;
+                    try { localStorage.setItem('pos_ui_theme', next); } catch (e) {}
+                },
+
+                getCartProductQty(productId) {
+                    const found = (this.cart || []).find(i => i.id == productId);
+                    return found ? parseFloat(found.quantity || 0) : 0;
+                },
+
+                getCategoryMeta(catName) {
+                    const c = (catName || '').toLowerCase();
+                    if (/corte|asado|parrilla|carne|res|cerdo|churrasco|costilla|pollo|bistec|ribeye|pica/.test(c)) {
+                        return {
+                            icon: 'fa-fire-flame-curved',
+                            iconColor: 'text-orange-400',
+                            bar: 'from-orange-500 via-amber-500 to-red-500',
+                            badge: 'bg-orange-500/15 text-orange-300 border-orange-500/35',
+                            hoverBorder: 'hover:border-orange-500/60',
+                            btnHover: 'group-hover:bg-orange-500 group-hover:text-white group-hover:border-orange-400'
+                        };
+                    }
+                    if (/cerveza|licor|trago|vino|bar|coctel|ron|whisky/.test(c)) {
+                        return {
+                            icon: 'fa-beer-mug-empty',
+                            iconColor: 'text-amber-400',
+                            bar: 'from-amber-400 via-yellow-500 to-orange-400',
+                            badge: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+                            hoverBorder: 'hover:border-amber-400/60',
+                            btnHover: 'group-hover:bg-amber-500 group-hover:text-slate-950 group-hover:border-amber-300'
+                        };
+                    }
+                    if (/agua/.test(c)) {
+                        return {
+                            icon: 'fa-droplet',
+                            iconColor: 'text-cyan-400',
+                            bar: 'from-cyan-400 via-sky-500 to-blue-500',
+                            badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
+                            hoverBorder: 'hover:border-cyan-400/60',
+                            btnHover: 'group-hover:bg-cyan-500 group-hover:text-slate-950 group-hover:border-cyan-300'
+                        };
+                    }
+                    if (/jugo|natural|batida|fruta|limonada/.test(c)) {
+                        return {
+                            icon: 'fa-lemon',
+                            iconColor: 'text-emerald-400',
+                            bar: 'from-emerald-400 via-lime-500 to-teal-500',
+                            badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+                            hoverBorder: 'hover:border-emerald-400/60',
+                            btnHover: 'group-hover:bg-emerald-500 group-hover:text-slate-950 group-hover:border-emerald-300'
+                        };
+                    }
+                    if (/bebida|refresco|soda|gaseosa/.test(c)) {
+                        return {
+                            icon: 'fa-glass-water',
+                            iconColor: 'text-sky-400',
+                            bar: 'from-sky-400 via-blue-500 to-indigo-500',
+                            badge: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+                            hoverBorder: 'hover:border-sky-400/60',
+                            btnHover: 'group-hover:bg-sky-500 group-hover:text-white group-hover:border-sky-300'
+                        };
+                    }
+                    if (/postre|dulce|helado|brownie|flan|leches|pastel/.test(c)) {
+                        return {
+                            icon: 'fa-ice-cream',
+                            iconColor: 'text-pink-400',
+                            bar: 'from-pink-500 via-rose-500 to-fuchsia-500',
+                            badge: 'bg-pink-500/15 text-pink-300 border-pink-500/35',
+                            hoverBorder: 'hover:border-pink-400/60',
+                            btnHover: 'group-hover:bg-pink-500 group-hover:text-white group-hover:border-pink-300'
+                        };
+                    }
+                    if (/guarnici|acompa|entrada|picadera|ensalada|tostone|yuca|papa/.test(c)) {
+                        return {
+                            icon: 'fa-bowl-food',
+                            iconColor: 'text-violet-400',
+                            bar: 'from-violet-500 via-purple-500 to-indigo-500',
+                            badge: 'bg-violet-500/15 text-violet-300 border-violet-500/35',
+                            hoverBorder: 'hover:border-violet-400/60',
+                            btnHover: 'group-hover:bg-violet-500 group-hover:text-white group-hover:border-violet-300'
+                        };
+                    }
+                    if (/pizza|pasta/.test(c)) {
+                        return {
+                            icon: 'fa-pizza-slice',
+                            iconColor: 'text-red-400',
+                            bar: 'from-red-500 via-orange-500 to-amber-500',
+                            badge: 'bg-red-500/15 text-red-300 border-red-500/35',
+                            hoverBorder: 'hover:border-red-400/60',
+                            btnHover: 'group-hover:bg-red-500 group-hover:text-white group-hover:border-red-300'
+                        };
+                    }
+                    return {
+                        icon: 'fa-utensils',
+                        iconColor: 'text-indigo-400',
+                        bar: 'from-indigo-500 via-violet-500 to-purple-500',
+                        badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35',
+                        hoverBorder: 'hover:border-indigo-400/60',
+                        btnHover: 'group-hover:bg-indigo-500 group-hover:text-white group-hover:border-indigo-300'
+                    };
+                },
 
                 // Estado Multi-Ticket / Ventas Simultáneas
                 tickets: [
@@ -3115,6 +3402,12 @@
                 cashStatus: { status: 'closed' },
 
                 init() {
+                    try {
+                        const savedTheme = localStorage.getItem('pos_ui_theme');
+                        if (savedTheme && ['ember', 'sapphire', 'emerald'].includes(savedTheme)) {
+                            this.posTheme = savedTheme;
+                        }
+                    } catch (e) {}
                     this.checkAuth();
                     if ('serviceWorker' in navigator) {
                         navigator.serviceWorker.register('sw.js').catch(() => {});
