@@ -16,7 +16,7 @@ try {
             echo json_encode(['success' => true, 'data' => $stmt->fetchAll()]);
         } else {
             $stmt = $pdo->prepare("
-                SELECT u.id, u.business_id, u.branch_id, u.role_id, u.name, u.email, u.status, u.created_at, r.name as role_name
+                SELECT u.id, u.business_id, u.branch_id, u.role_id, u.name, u.email, u.quick_pin, u.status, u.created_at, r.name as role_name
                 FROM users u
                 LEFT JOIN roles r ON u.role_id = r.id
                 WHERE u.business_id = ?
@@ -32,10 +32,14 @@ try {
         $name = trim($input['name'] ?? '');
         $email = trim($input['email'] ?? '');
         $password = trim($input['password'] ?? '');
+        $quickPin = trim((string)($input['quick_pin'] ?? ''));
         $status = $input['status'] ?? 'active';
 
         if (empty($name) || empty($email) || empty($password)) {
             throw new Exception("Nombre, correo y contraseña son obligatorios");
+        }
+        if ($quickPin !== '' && !preg_match('/^\d{4}$/', $quickPin)) {
+            throw new Exception("El PIN rápido debe ser exactamente de 4 dígitos numéricos");
         }
 
         // Verificar si el correo ya existe
@@ -48,10 +52,10 @@ try {
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
         $stmt = $pdo->prepare("
-            INSERT INTO users (business_id, branch_id, role_id, name, email, password, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO users (business_id, branch_id, role_id, name, email, password, quick_pin, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ");
-        $stmt->execute([$businessId, $branchId, $roleId, $name, $email, $passwordHash, $status]);
+        $stmt->execute([$businessId, $branchId, $roleId, $name, $email, $passwordHash, $quickPin !== '' ? $quickPin : null, $status]);
 
         echo json_encode(['success' => true, 'message' => 'Usuario registrado exitosamente', 'id' => $pdo->lastInsertId()]);
     } elseif ($method === 'PUT') {
@@ -62,10 +66,14 @@ try {
         $name = trim($input['name'] ?? '');
         $email = trim($input['email'] ?? '');
         $password = trim($input['password'] ?? '');
+        $quickPin = trim((string)($input['quick_pin'] ?? ''));
         $status = $input['status'] ?? 'active';
 
         if (empty($name) || empty($email)) {
             throw new Exception("Nombre y correo son obligatorios");
+        }
+        if ($quickPin !== '' && !preg_match('/^\d{4}$/', $quickPin)) {
+            throw new Exception("El PIN rápido debe ser exactamente de 4 dígitos numéricos");
         }
 
         // Verificar correo único excluyendo el mismo usuario
@@ -79,17 +87,17 @@ try {
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
             $stmt = $pdo->prepare("
                 UPDATE users
-                SET role_id = ?, name = ?, email = ?, password = ?, status = ?
+                SET role_id = ?, name = ?, email = ?, password = ?, quick_pin = ?, status = ?
                 WHERE id = ?
             ");
-            $stmt->execute([$roleId, $name, $email, $passwordHash, $status, $id]);
+            $stmt->execute([$roleId, $name, $email, $passwordHash, $quickPin !== '' ? $quickPin : null, $status, $id]);
         } else {
             $stmt = $pdo->prepare("
                 UPDATE users
-                SET role_id = ?, name = ?, email = ?, status = ?
+                SET role_id = ?, name = ?, email = ?, quick_pin = ?, status = ?
                 WHERE id = ?
             ");
-            $stmt->execute([$roleId, $name, $email, $status, $id]);
+            $stmt->execute([$roleId, $name, $email, $quickPin !== '' ? $quickPin : null, $status, $id]);
         }
 
         echo json_encode(['success' => true, 'message' => 'Usuario actualizado correctamente']);

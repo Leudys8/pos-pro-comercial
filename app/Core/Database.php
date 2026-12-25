@@ -100,6 +100,7 @@ class Database {
                 name VARCHAR(150) NOT NULL,
                 email VARCHAR(150) UNIQUE NOT NULL,
                 password VARCHAR(255) NOT NULL,
+                quick_pin VARCHAR(10) DEFAULT NULL,
                 status ENUM('active', 'inactive') DEFAULT 'active',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
@@ -542,6 +543,15 @@ class Database {
         $stmtGuestCol = $pdo->query("SHOW COLUMNS FROM kitchen_orders LIKE 'guest_name'");
         if ($stmtGuestCol->rowCount() === 0) {
             $pdo->exec("ALTER TABLE kitchen_orders ADD COLUMN guest_name VARCHAR(120) DEFAULT NULL AFTER table_or_customer");
+        }
+
+        // Asegurar columna quick_pin en users para acceso táctil rápido de 4 dígitos
+        $stmtPinCol = $pdo->query("SHOW COLUMNS FROM users LIKE 'quick_pin'");
+        if ($stmtPinCol->rowCount() === 0) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN quick_pin VARCHAR(10) DEFAULT NULL AFTER password");
+            $pdo->exec("UPDATE users SET quick_pin = '1234' WHERE id = 1 AND quick_pin IS NULL");
+            $pdo->exec("UPDATE users SET quick_pin = '2222' WHERE email = 'camarera@pos.do' AND quick_pin IS NULL");
+            $pdo->exec("UPDATE users SET quick_pin = '3333' WHERE email = 'cocina@pos.do' AND quick_pin IS NULL");
         }
 
         // Sembrar tokens únicos por mesa según tables_count

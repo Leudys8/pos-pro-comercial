@@ -116,31 +116,108 @@
         <span x-text="scanNotification"></span>
     </div>
 
-    <!-- ==================== PANTALLA DE INICIO DE SESIÓN (LOGIN) ==================== -->
-    <div x-show="!currentUser" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-8 shadow-2xl">
-            <div class="text-center mb-6">
-                <img src="assets/asados-logo.png" alt="Logo Asados" class="w-20 h-20 rounded-2xl mx-auto mb-3 shadow-xl border border-orange-500/40 object-cover">
-                <h2 class="text-2xl font-bold text-white">Asados POS Pro</h2>
-                <p class="text-xs text-slate-400 mt-1">Salón, Menú QR, Parrilla & Facturación DGII</p>
+    <!-- ==================== PANTALLA DE INICIO DE SESIÓN (PIN TÁCTIL + CORREO) ==================== -->
+    <div x-show="!currentUser" class="fixed inset-0 bg-slate-950/95 backdrop-blur-xl z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900/95 border border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"></div>
+
+            <div class="text-center mb-5">
+                <img src="assets/asados-logo.png" alt="Logo Asados" class="w-16 h-16 rounded-2xl mx-auto mb-2.5 shadow-xl ring-2 ring-orange-500/40 object-cover">
+                <h2 class="text-xl font-extrabold text-white tracking-tight">Asados POS Pro</h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">Salón en Vivo · Menú QR · Parrilla & Facturación DGII</p>
+            </div>
+
+            <!-- Selector de Modo de Acceso -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-2xl border border-slate-800 mb-4 text-xs">
+                <button type="button" @click="loginMode = 'pin'; loginError = ''"
+                        :class="loginMode === 'pin' ? 'pos-active-pill font-extrabold' : 'text-slate-400 hover:text-white font-semibold'"
+                        class="py-2 rounded-xl transition-all flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-table-cells"></i><span>PIN Rápido</span>
+                </button>
+                <button type="button" @click="loginMode = 'password'; loginError = ''"
+                        :class="loginMode === 'password' ? 'pos-active-pill font-extrabold' : 'text-slate-400 hover:text-white font-semibold'"
+                        class="py-2 rounded-xl transition-all flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-envelope"></i><span>Correo y Clave</span>
+                </button>
             </div>
 
             <!-- Error de Login -->
-            <div x-show="loginError" class="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-4 py-2.5 rounded-xl text-xs font-semibold mb-4 text-center" x-text="loginError"></div>
+            <div x-show="loginError" x-transition class="bg-rose-500/15 text-rose-300 border border-rose-500/35 px-3.5 py-2 rounded-xl text-xs font-bold mb-4 text-center" x-text="loginError"></div>
 
-            <form @submit.prevent="login()" class="space-y-4">
+            <!-- MODO 1: TECLADO TÁCTIL DE PIN (4 DÍGITOS) -->
+            <div x-show="loginMode === 'pin'" class="space-y-4">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">1. Selecciona tu perfil</label>
+                    <div class="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto pr-0.5">
+                        <template x-for="st in pinStaffList.filter(u => u.has_pin == 1)" :key="'pin-u-' + st.id">
+                            <button type="button" @click="selectedPinUserId = st.id; pinInput = ''; loginError = ''"
+                                    :class="selectedPinUserId == st.id ? 'bg-orange-500/20 border-orange-500 text-white ring-1 ring-orange-500/40' : 'bg-slate-950/80 border-slate-800 text-slate-300 hover:border-slate-700'"
+                                    class="p-2.5 rounded-2xl border text-left transition-all flex items-center space-x-2.5">
+                                <div class="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold uppercase shrink-0"
+                                     :class="selectedPinUserId == st.id ? 'bg-orange-500 text-slate-950' : 'bg-slate-800 text-slate-300'"
+                                     x-text="(st.name || 'U').slice(0, 1)"></div>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold truncate" x-text="st.name"></p>
+                                    <p class="text-[10px] text-orange-300/90 truncate" x-text="st.role_name"></p>
+                                </div>
+                            </button>
+                        </template>
+                    </div>
+                    <p x-show="pinStaffList.filter(u => u.has_pin == 1).length === 0" class="text-xs text-slate-400 text-center py-3">
+                        Aún no hay empleados con PIN asignado. Ingresa con correo y configura los PINs en Usuarios.
+                    </p>
+                </div>
+
+                <!-- Indicador de 4 puntos -->
+                <div x-show="pinStaffList.filter(u => u.has_pin == 1).length > 0" class="space-y-3">
+                    <div class="flex justify-center items-center space-x-3.5 py-1">
+                        <template x-for="slot in [1, 2, 3, 4]" :key="slot">
+                            <div class="w-4 h-4 rounded-full transition-all duration-150 border-2"
+                                 :class="pinInput.length >= slot ? 'bg-orange-400 border-orange-300 scale-110 shadow-[0_0_10px_#fb923c]' : 'bg-slate-950 border-slate-700'"></div>
+                        </template>
+                    </div>
+
+                    <!-- Teclado Numérico Táctil -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <template x-for="digit in ['1','2','3','4','5','6','7','8','9']" :key="digit">
+                            <button type="button" @click="pressPinKey(digit)"
+                                    class="bg-slate-800/90 hover:bg-slate-700 active:bg-orange-500 active:text-slate-950 border border-slate-700/80 text-white font-mono font-extrabold text-lg py-3 rounded-2xl transition-all shadow active:scale-95"
+                                    x-text="digit"></button>
+                        </template>
+                        <button type="button" @click="pinInput = ''; loginError = ''"
+                                class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-rose-300 font-bold text-xs py-3 rounded-2xl transition-all">
+                            Limpiar
+                        </button>
+                        <button type="button" @click="pressPinKey('0')"
+                                class="bg-slate-800/90 hover:bg-slate-700 active:bg-orange-500 active:text-slate-950 border border-slate-700/80 text-white font-mono font-extrabold text-lg py-3 rounded-2xl transition-all shadow active:scale-95">
+                            0
+                        </button>
+                        <button type="button" @click="pinInput = pinInput.slice(0, -1)"
+                                class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-bold text-sm py-3 rounded-2xl transition-all">
+                            <i class="fa-solid fa-delete-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODO 2: CORREO Y CONTRASEÑA -->
+            <form x-show="loginMode === 'password'" @submit.prevent="login()" class="space-y-4">
                 <div>
                     <label class="block text-xs font-medium text-slate-400 mb-1">Correo Electrónico</label>
-                    <input type="email" x-model="loginForm.email" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 text-sm">
+                    <input type="email" x-model="loginForm.email" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-400 mb-1">Contraseña</label>
-                    <input type="password" x-model="loginForm.password" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 text-sm">
+                    <input type="password" x-model="loginForm.password" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500 text-sm">
                 </div>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 transition-all text-sm">
+                <button type="submit" class="w-full pos-active-pill font-extrabold py-3.5 rounded-xl shadow-lg transition-all text-sm">
                     Iniciar Sesión
                 </button>
             </form>
+
+            <p class="text-[10px] text-center text-slate-500 mt-5 font-medium tracking-wide">
+                Desarrollado por <strong class="text-slate-400">J&L Soft</strong> · Enterprise POS Suite
+            </p>
         </div>
     </div>
 
@@ -273,7 +350,7 @@
                         <i class="fa-solid fa-circle-xmark"></i>
                     </button>
                     <span class="hidden sm:flex absolute inset-y-0 right-3 items-center pointer-events-none">
-                        <kbd class="text-[10px] font-mono text-slate-400 bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded-md">SCAN</kbd>
+                        <kbd class="text-[10px] font-mono text-slate-400 bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded-md">F2</kbd>
                     </span>
                 </div>
                 <div class="hidden sm:flex items-center space-x-2 bg-slate-900/90 border border-slate-800 px-3.5 py-3 rounded-2xl text-xs font-bold text-slate-300 shrink-0">
@@ -417,9 +494,10 @@
                         </button>
                     </div>
                 </template>
-                <button type="button" @click="addNewTicket()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-orange-300 hover:text-orange-200 border border-dashed border-slate-700 hover:border-orange-500/50 text-xs font-bold transition-all flex items-center space-x-1 whitespace-nowrap shrink-0" title="Abrir nuevo ticket en espera">
+                <button type="button" @click="addNewTicket()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-orange-300 hover:text-orange-200 border border-dashed border-slate-700 hover:border-orange-500/50 text-xs font-bold transition-all flex items-center space-x-1 whitespace-nowrap shrink-0" title="Abrir nuevo ticket en espera (F4)">
                     <i class="fa-solid fa-plus text-[11px]"></i>
                     <span>Nuevo</span>
+                    <kbd class="hidden xl:inline text-[9px] font-mono opacity-75 bg-slate-800 px-1 rounded">F4</kbd>
                 </button>
             </div>
 
@@ -564,11 +642,13 @@
                 </div>
 
                 <button @click="checkout()" :disabled="cart.length === 0 || loading"
+                        title="Atajo rápido: F9"
                         class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-extrabold py-3 rounded-xl shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center space-x-2 text-sm active:scale-[0.99]">
                     <span x-show="!loading">
                         <i class="fa-solid fa-check-to-slot mr-1.5"></i>
                         <span x-text="business.dgii_enabled == 1 ? 'Procesar Venta & e-CF' : 'Procesar Venta & Imprimir Ticket'"></span>
                         <span x-show="cart.length > 0" class="font-mono ml-1 bg-black/20 px-2 py-0.5 rounded-lg text-xs" x-text="'RD$' + total.toFixed(2)"></span>
+                        <kbd class="hidden xl:inline text-[10px] font-mono bg-black/25 px-1.5 py-0.5 rounded ml-1">F9</kbd>
                     </span>
                     <span x-show="loading"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Procesando Venta...</span>
                 </button>
@@ -599,86 +679,204 @@
         </div>
 
         <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-            <!-- Izquierda: Mapa de Mesas + Menú Táctil -->
+            <!-- Izquierda: Mapa Visual del Salón en Vivo + Carta Táctil -->
             <section :class="mobileOrdersView === 'menu' ? 'flex' : 'hidden lg:flex'" class="lg:col-span-7 xl:col-span-8 flex-col p-3 sm:p-5 overflow-y-auto min-h-0 space-y-3.5 pb-24 lg:pb-5">
-                <!-- Mapa Rápido de Mesas (Colapsable en Móvil) -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-lg">
-                    <div class="flex flex-wrap justify-between items-center gap-2">
-                        <button type="button" @click="showTablesMap = !showTablesMap" class="flex items-center space-x-2 text-left">
-                            <span class="w-7 h-7 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center text-xs"><i class="fa-solid fa-chair"></i></span>
-                            <div>
-                                <span class="text-xs font-bold uppercase tracking-wider text-white block">Mesas y Servicio</span>
-                                <span class="text-[11px] text-orange-300 font-semibold" x-text="orderForm.table_or_customer ? ('Seleccionado: ' + orderForm.table_or_customer) : 'Toca una mesa para empezar'"></span>
-                            </div>
+                <!-- Barra Superior de Salón: Conmutador Mapa en Vivo vs Carta + KPIs del Salón -->
+                <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 shadow-lg flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                        <button type="button" @click="ordersLeftMode = 'floor'"
+                                :class="ordersLeftMode === 'floor' ? 'pos-active-pill font-extrabold' : 'text-slate-400 hover:text-white font-semibold'"
+                                class="px-3.5 py-2 rounded-lg text-xs transition-all flex items-center space-x-1.5">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                            <span>Plano del Salón</span>
                         </button>
-                        <div class="flex items-center space-x-3 text-[11px]">
-                            <span class="text-emerald-400 font-semibold">● Libre</span>
-                            <span class="text-amber-400 font-semibold">● Ocupada</span>
-                            <button type="button" @click="showTablesMap = !showTablesMap" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] font-semibold">
-                                <span x-text="showTablesMap ? 'Ocultar' : 'Mostrar'"></span>
-                            </button>
-                        </div>
+                        <button type="button" @click="ordersLeftMode = 'menu'"
+                                :class="ordersLeftMode === 'menu' ? 'pos-active-pill font-extrabold' : 'text-slate-400 hover:text-white font-semibold'"
+                                class="px-3.5 py-2 rounded-lg text-xs transition-all flex items-center space-x-1.5">
+                            <i class="fa-solid fa-utensils"></i>
+                            <span>Carta / Menú</span>
+                        </button>
                     </div>
-                    <div x-show="showTablesMap" x-transition class="grid grid-cols-3 sm:grid-cols-5 xl:grid-cols-6 gap-2 mt-3 pt-3 border-t border-slate-800">
-                        <template x-for="num in tableNumbers" :key="'mesa-' + num">
-                            <button type="button" @click="selectTableForOrder('Mesa ' + num)"
-                                    :class="getActiveOrderForTable('Mesa ' + num)
-                                        ? (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-amber-600 border-amber-300 text-white shadow-lg' : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25')
-                                        : (orderForm.table_or_customer === 'Mesa ' + num ? 'bg-orange-600 border-orange-300 text-white shadow-lg' : 'bg-slate-800/80 border-slate-700 text-slate-200 hover:border-emerald-500/60')"
-                                    class="py-2.5 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center active:scale-95">
-                                <span x-text="'Mesa ' + num"></span>
-                                <span class="text-[10px] font-semibold mt-0.5"
-                                      :class="getActiveOrderForTable('Mesa ' + num)?.status === 'ready' ? 'text-emerald-300' : 'opacity-80'"
-                                      x-text="getActiveOrderForTable('Mesa ' + num) ? ('#' + getActiveOrderForTable('Mesa ' + num).id + ' · ' + (getActiveOrderForTable('Mesa ' + num).status === 'ready' ? 'LISTA' : 'Abierta')) : 'Libre'"></span>
-                            </button>
-                        </template>
-                        <button type="button" @click="orderForm.order_type = 'llevar'; editingOrderId = null; orderForm.table_or_customer = 'Para Llevar'"
-                                :class="orderForm.order_type === 'llevar' ? 'bg-orange-600 border-orange-300 text-white shadow-lg' : 'bg-slate-800/80 border-slate-700 text-slate-200'"
-                                class="py-2.5 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center active:scale-95">
-                            <span>🛍️ Llevar</span>
+
+                    <!-- Indicadores en Vivo del Salón -->
+                    <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                        <span class="bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 px-2.5 py-1 rounded-full">
+                            ● <span class="font-mono" x-text="tableNumbers.filter(n => !getActiveOrderForTable('Mesa ' + n)).length"></span> Libres
+                        </span>
+                        <span class="bg-amber-500/10 text-amber-300 border border-amber-500/25 px-2.5 py-1 rounded-full">
+                            🔥 <span class="font-mono" x-text="tableNumbers.filter(n => !!getActiveOrderForTable('Mesa ' + n)).length"></span> Ocupadas
+                        </span>
+                        <span x-show="ordersList.filter(o => o.bill_requested == 1).length > 0"
+                              class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-full animate-pulse">
+                            🧾 <span class="font-mono" x-text="ordersList.filter(o => o.bill_requested == 1).length"></span> Pide Cuenta
+                        </span>
+                        <button type="button" @click="orderForm.order_type = 'llevar'; editingOrderId = null; orderForm.table_or_customer = 'Para Llevar'; ordersLeftMode = 'menu'"
+                                class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-full transition-colors">
+                            🛍️ Llevar
                         </button>
-                        <button type="button" @click="orderForm.order_type = 'delivery'; editingOrderId = null; orderForm.table_or_customer = ''"
-                                :class="orderForm.order_type === 'delivery' ? 'bg-orange-600 border-orange-300 text-white shadow-lg' : 'bg-slate-800/80 border-slate-700 text-slate-200'"
-                                class="py-2.5 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center active:scale-95">
-                            <span>🛵 Delivery</span>
+                        <button type="button" @click="orderForm.order_type = 'delivery'; editingOrderId = null; orderForm.table_or_customer = 'Delivery'; ordersLeftMode = 'menu'"
+                                class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-full transition-colors">
+                            🛵 Delivery
                         </button>
                     </div>
                 </div>
 
-                <!-- Buscador y Categorías -->
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                    <div class="relative flex-1">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-magnifying-glass text-orange-400"></i></span>
-                        <input type="text" x-model="orderSearchQuery" placeholder="Buscar pizza, bebida o plato..."
-                               class="w-full pl-11 pr-4 py-2.5 bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-2xl text-sm focus:outline-none text-white">
-                    </div>
-                    <div class="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                        <button @click="orderCategoryFilter = 'all'" :class="orderCategoryFilter === 'all' ? 'bg-orange-600 text-white border-orange-500' : 'bg-slate-900 text-slate-300 border-slate-800'" class="px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap border transition-colors">Todos</button>
-                        <template x-for="cat in categories" :key="cat">
-                            <button @click="orderCategoryFilter = cat" :class="orderCategoryFilter === cat ? 'bg-orange-600 text-white border-orange-500' : 'bg-slate-900 text-slate-300 border-slate-800'" class="px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap border transition-colors" x-text="cat"></button>
-                        </template>
-                    </div>
-                </div>
-
-                <!-- Grid Productos para Orden (Táctil) -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
-                    <template x-for="product in filteredOrderProducts" :key="'ord-' + product.id">
-                        <div @click="addProductToOrder(product)"
-                             :class="getOrderItemQty(product.id) > 0 ? 'border-orange-500 bg-orange-950/20' : 'border-slate-800 bg-slate-900 hover:border-orange-500/60'"
-                             class="relative border rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer transition-all shadow active:scale-95 group min-h-[104px]">
-                            <span x-show="getOrderItemQty(product.id) > 0"
-                                  class="absolute -top-2 -right-2 bg-orange-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-full shadow-lg border border-orange-300 font-mono"
-                                  x-text="getOrderItemQty(product.id) + 'x'"></span>
-                            <div>
-                                <span class="text-[10px] bg-slate-800 text-orange-300 font-semibold px-2 py-0.5 rounded-full border border-slate-700" x-text="product.category_name || 'Menú'"></span>
-                                <h3 class="text-sm font-bold text-white mt-2 line-clamp-2 leading-snug group-hover:text-orange-300" x-text="product.name"></h3>
+                <!-- ==================== VISTA A: PLANO VISUAL DEL SALÓN EN VIVO ==================== -->
+                <div x-show="ordersLeftMode === 'floor'" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 pt-1">
+                    <template x-for="num in tableNumbers" :key="'floor-mesa-' + num">
+                        <div class="relative py-1.5" x-data="{ get ord() { return getActiveOrderForTable('Mesa ' + num); } }">
+                            <!-- Respaldo visual de sillas superiores -->
+                            <div class="flex justify-center space-x-4 mb-1">
+                                <span class="w-7 h-1.5 rounded-full transition-colors"
+                                      :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500' : (ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
+                                <span class="w-7 h-1.5 rounded-full transition-colors"
+                                      :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500' : (ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
                             </div>
-                            <div class="mt-3 flex items-center justify-between">
-                                <span class="text-sm font-extrabold text-emerald-400 font-mono" x-text="'RD$' + parseFloat(product.sale_price).toFixed(0)"></span>
-                                <span class="w-8 h-8 rounded-xl bg-orange-600/20 group-hover:bg-orange-600 text-orange-400 group-hover:text-white flex items-center justify-center text-xs transition-colors"><i class="fa-solid fa-plus"></i></span>
+
+                            <!-- Superficie de la Mesa -->
+                            <div @click="selectTableForOrder('Mesa ' + num); ordersLeftMode = 'menu'"
+                                 :class="{
+                                     'border-rose-500 bg-rose-950/30 ring-2 ring-rose-500/30 shadow-rose-900/30': ord && ord.bill_requested == 1,
+                                     'border-emerald-500/70 bg-emerald-950/20 shadow-emerald-900/20': ord && ord.bill_requested != 1 && ord.status === 'ready',
+                                     'border-sky-500/70 bg-sky-950/20 shadow-sky-900/20': ord && ord.bill_requested != 1 && ord.status === 'preparing',
+                                     'border-amber-500/70 bg-amber-950/20 shadow-amber-900/20': ord && ord.bill_requested != 1 && ord.status === 'pending',
+                                     'border-slate-800 bg-slate-900/85 hover:border-emerald-500/50 hover:bg-slate-900': !ord
+                                 }"
+                                 class="rounded-2xl border-2 p-3.5 cursor-pointer transition-all shadow-xl flex flex-col justify-between min-h-[142px] group">
+
+                                <!-- Cabecera de Mesa -->
+                                <div class="flex items-start justify-between gap-1.5">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="w-8 h-8 rounded-xl font-extrabold font-mono text-xs flex items-center justify-center shadow"
+                                              :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500 text-white' : 'bg-orange-500 text-slate-950') : 'bg-slate-800 text-slate-300 group-hover:bg-emerald-500 group-hover:text-slate-950'"
+                                              x-text="'M' + num"></span>
+                                        <div>
+                                            <h4 class="text-xs font-extrabold text-white leading-tight" x-text="'Mesa ' + num"></h4>
+                                            <span x-show="!ord" class="text-[10px] font-bold text-emerald-400">● Libre</span>
+                                            <span x-show="ord" class="text-[10px] font-mono text-slate-400" x-text="ord ? ('#' + ord.id + ' · ' + getOrderElapsedMinutes(ord.created_at) + 'm') : ''"></span>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col items-end gap-1">
+                                        <span x-show="ord && ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md">📱 QR</span>
+                                        <span x-show="ord && ord.bill_requested == 1" class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md animate-pulse">🧾 CUENTA</span>
+                                        <span x-show="ord && ord.bill_requested != 1"
+                                              :class="{
+                                                  'bg-amber-500 text-slate-950': ord?.status === 'pending',
+                                                  'bg-sky-500 text-slate-950': ord?.status === 'preparing',
+                                                  'bg-emerald-500 text-slate-950': ord?.status === 'ready'
+                                              }"
+                                              class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-md"
+                                              x-text="ord?.status === 'pending' ? 'Espera' : (ord?.status === 'preparing' ? 'Parrilla' : 'Servida')"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Cuerpo: Cliente y Consumo -->
+                                <template x-if="ord">
+                                    <div class="mt-2 space-y-2">
+                                        <div class="flex items-center justify-between text-[11px]">
+                                            <span class="text-orange-200 font-bold truncate max-w-[115px]" x-text="'👤 ' + (ord.guest_name || 'Cliente')"></span>
+                                            <span class="text-emerald-400 font-extrabold font-mono text-sm"
+                                                  x-text="'RD$' + (ord.items || []).reduce((s, it) => s + (parseFloat(it.quantity) * parseFloat(it.unit_price)), 0).toFixed(0)"></span>
+                                        </div>
+                                        <!-- Acciones Rápidas de Mesa sin salir del Mapa -->
+                                        <div class="grid grid-cols-4 gap-1 pt-1.5 border-t border-white/10" @click.stop>
+                                            <button type="button" @click="startAddingToOrder(ord); ordersLeftMode = 'menu'"
+                                                    class="bg-slate-800/90 hover:bg-orange-600 text-orange-300 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition-colors" title="Agregar más platos">
+                                                +Platos
+                                            </button>
+                                            <button type="button" @click="promptMoveTable(ord)"
+                                                    class="bg-slate-800/90 hover:bg-sky-600 text-sky-300 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition-colors" title="Mudar cuenta a otra mesa">
+                                                ⇄Mudar
+                                            </button>
+                                            <button type="button" @click="printOrderSlip(ord)"
+                                                    class="bg-slate-800/90 hover:bg-slate-700 text-slate-200 py-1.5 rounded-lg text-[10px] font-bold transition-colors" title="Imprimir pre-cuenta">
+                                                <i class="fa-solid fa-print"></i>
+                                            </button>
+                                            <button type="button" x-show="isTabAllowed('pos')" @click="sendOrderToPos(ord)"
+                                                    class="bg-emerald-600 hover:bg-emerald-500 text-white py-1.5 rounded-lg text-[10px] font-extrabold transition-colors" title="Facturar en Caja POS">
+                                                $
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <template x-if="!ord">
+                                    <div class="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 group-hover:text-emerald-300">
+                                        <span>Disponible</span>
+                                        <span class="font-bold">Abrir →</span>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <!-- Respaldo visual de sillas inferiores -->
+                            <div class="flex justify-center space-x-4 mt-1">
+                                <span class="w-7 h-1.5 rounded-full transition-colors"
+                                      :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500' : (ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
+                                <span class="w-7 h-1.5 rounded-full transition-colors"
+                                      :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500' : (ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
                             </div>
                         </div>
                     </template>
+                </div>
+
+                <!-- ==================== VISTA B: CARTA & MENÚ TÁCTIL ==================== -->
+                <div x-show="ordersLeftMode === 'menu'" class="space-y-3.5">
+                    <!-- Banner de Mesa Seleccionada -->
+                    <div class="bg-slate-900/90 border border-orange-500/35 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center space-x-2 text-xs">
+                            <span class="w-7 h-7 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center"><i class="fa-solid fa-chair"></i></span>
+                            <div>
+                                <span class="text-slate-400 text-[11px]">Tomando pedido para:</span>
+                                <strong class="text-white font-extrabold ml-1" x-text="orderForm.table_or_customer || 'Selecciona una mesa'"></strong>
+                            </div>
+                        </div>
+                        <button type="button" @click="ordersLeftMode = 'floor'" class="bg-slate-800 hover:bg-slate-700 text-orange-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">
+                            <i class="fa-solid fa-map-location-dot mr-1"></i>Ver Mapa de Mesas
+                        </button>
+                    </div>
+
+                    <!-- Buscador y Categorías -->
+                    <div class="space-y-2.5">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-magnifying-glass text-orange-400"></i></span>
+                            <input type="text" x-model="orderSearchQuery" placeholder="Buscar corte, asado, guarnición o bebida..."
+                                   class="w-full pl-11 pr-4 py-2.5 bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-2xl text-sm focus:outline-none text-white">
+                        </div>
+                        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                            <button @click="orderCategoryFilter = 'all'" :class="orderCategoryFilter === 'all' ? 'pos-active-pill border-transparent' : 'bg-slate-900 text-slate-300 border-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors">Todos</button>
+                            <template x-for="cat in categories" :key="cat">
+                                <button @click="orderCategoryFilter = cat" :class="orderCategoryFilter === cat ? 'pos-active-pill border-transparent' : 'bg-slate-900 text-slate-300 border-slate-800'" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors flex items-center space-x-1.5">
+                                    <i class="fa-solid text-[10px]" :class="getCategoryMeta(cat).icon"></i>
+                                    <span x-text="cat"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Grid Productos para Orden (Táctil) -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
+                        <template x-for="product in filteredOrderProducts" :key="'ord-' + product.id">
+                            <div @click="addProductToOrder(product)"
+                                 :class="getOrderItemQty(product.id) > 0 ? 'border-orange-500 bg-orange-950/20' : 'border-slate-800 pos-card-surface hover:border-orange-500/60'"
+                                 class="relative overflow-hidden border rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer transition-all shadow active:scale-95 group min-h-[112px]">
+                                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-90" :class="getCategoryMeta(product.category_name).bar"></div>
+                                <span x-show="getOrderItemQty(product.id) > 0"
+                                      class="absolute top-2 right-2 bg-orange-500 text-slate-950 text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow font-mono"
+                                      x-text="getOrderItemQty(product.id) + 'x'"></span>
+                                <div>
+                                    <span :class="getCategoryMeta(product.category_name).badge" class="inline-flex items-center space-x-1 text-[10px] font-bold px-2 py-0.5 rounded-full border">
+                                        <i class="fa-solid text-[9px]" :class="getCategoryMeta(product.category_name).icon"></i>
+                                        <span x-text="product.category_name || 'Menú'"></span>
+                                    </span>
+                                    <h3 class="text-sm font-bold text-white mt-2 line-clamp-2 leading-snug group-hover:text-orange-200" x-text="product.name"></h3>
+                                </div>
+                                <div class="mt-3 flex items-center justify-between">
+                                    <span class="text-sm font-extrabold text-emerald-400 font-mono" x-text="'RD$' + parseFloat(product.sale_price).toFixed(0)"></span>
+                                    <span class="w-8 h-8 rounded-xl bg-orange-600/20 group-hover:bg-orange-600 text-orange-400 group-hover:text-white flex items-center justify-center text-xs transition-colors"><i class="fa-solid fa-plus"></i></span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </section>
 
@@ -758,8 +956,17 @@
                                     </div>
                                     <span class="text-xs font-extrabold text-emerald-400 w-16 text-right font-mono" x-text="'RD$' + (item.sale_price * item.quantity).toFixed(0)"></span>
                                 </div>
-                                <input type="text" x-model="item.item_notes" placeholder="Nota del plato (opcional)"
+                                <input type="text" x-model="item.item_notes" placeholder="Nota del plato (término, guarnición, sin cebolla...)"
                                        class="w-full bg-slate-800/70 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300 focus:outline-none focus:border-orange-500">
+                                <!-- Chips de Modificadores Rápidos (1 Toque) -->
+                                <div class="flex flex-wrap gap-1 pt-0.5">
+                                    <template x-for="mod in getQuickModifiers(item.name)" :key="mod">
+                                        <button type="button" @click="toggleItemModifier(item, mod)"
+                                                :class="(item.item_notes || '').includes(mod) ? 'bg-orange-500 text-slate-950 border-orange-400 font-extrabold' : 'bg-slate-900 text-slate-400 border-slate-700/80 hover:text-slate-200'"
+                                                class="px-2 py-0.5 rounded-full border text-[10px] transition-all"
+                                                x-text="mod"></button>
+                                    </template>
+                                </div>
                             </div>
                         </template>
                         <div x-show="orderForm.items.length === 0" class="h-full flex flex-col items-center justify-center text-slate-500 py-8 text-xs">
@@ -1241,18 +1448,217 @@
     <main x-show="currentUser && activeTab === 'reports'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50">
         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
             <div>
-                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-chart-line text-indigo-400"></i>
-                    <span>Historial de Ventas y Comprobantes e-CF (DGII)</span>
+                <h2 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-chart-pie text-orange-400"></i>
+                    <span>Dashboard Ejecutivo, Ventas & Reportes DGII</span>
                 </h2>
-                <p class="text-xs text-slate-400">Consulta de e-NCF, códigos QR, sincronización DGII y emisión de Notas de Crédito (34).</p>
+                <p class="text-xs text-slate-400">Inteligencia comercial en vivo, margen de ganancia, platos estrella y exportación contable.</p>
             </div>
-            <button x-show="business.dgii_enabled == 1" @click="syncDgiiQueue()" :disabled="syncingDgii"
-                    class="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow transition-all flex items-center space-x-2 self-start sm:self-auto">
-                <i :class="syncingDgii ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
-                <span x-text="syncingDgii ? 'Sincronizando...' : 'Sincronizar Cola DGII'"></span>
-                <span x-show="pendingQueueCount > 0" class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full text-[10px] font-bold" x-text="pendingQueueCount"></span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" @click="exportSalesCsv()"
+                        class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all flex items-center space-x-1.5">
+                    <i class="fa-solid fa-file-excel"></i><span>Exportar Excel (CSV)</span>
+                </button>
+                <button type="button" @click="export607Csv()"
+                        class="bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-slate-950 border border-amber-500/40 text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all flex items-center space-x-1.5"
+                        title="Exportar formato pre-607 de ventas para contabilidad DGII">
+                    <i class="fa-solid fa-file-csv"></i><span>Reporte 607 DGII</span>
+                </button>
+                <button x-show="business.dgii_enabled == 1" @click="syncDgiiQueue()" :disabled="syncingDgii"
+                        class="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition-all flex items-center space-x-2">
+                    <i :class="syncingDgii ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                    <span x-text="syncingDgii ? 'Sincronizando...' : 'Sincronizar DGII'"></span>
+                    <span x-show="pendingQueueCount > 0" class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full text-[10px] font-bold" x-text="pendingQueueCount"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== TARJETAS KPI EJECUTIVAS ==================== -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 mb-4">
+            <!-- KPI 1: Ventas de Hoy vs Ayer -->
+            <div class="pos-card-surface border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-orange-500 to-amber-400"></div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ventas de Hoy</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-white font-mono mt-1" x-text="'RD$' + Number(reportAnalytics.today_revenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></p>
+                    </div>
+                    <span class="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center justify-center">
+                        <i class="fa-solid fa-bolt"></i>
+                    </span>
+                </div>
+                <div class="mt-2.5 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400"><strong class="text-slate-200 font-mono" x-text="reportAnalytics.today_tickets || 0"></strong> tickets hoy</span>
+                    <span class="font-bold px-2 py-0.5 rounded-full font-mono"
+                          :class="(reportAnalytics.growth_pct || 0) >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'"
+                          x-text="((reportAnalytics.growth_pct || 0) >= 0 ? '+' : '') + (reportAnalytics.growth_pct || 0) + '% vs ayer'"></span>
+                </div>
+            </div>
+
+            <!-- KPI 2: Facturación del Periodo & Ticket Promedio -->
+            <div class="pos-card-surface border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total del Periodo</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-emerald-400 font-mono mt-1" x-text="'RD$' + Number(reportAnalytics.period_revenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></p>
+                    </div>
+                    <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </span>
+                </div>
+                <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Ticket Promedio:</span>
+                    <strong class="text-white font-mono" x-text="'RD$' + Number(reportAnalytics.avg_ticket || 0).toFixed(2)"></strong>
+                </div>
+            </div>
+
+            <!-- KPI 3: Ganancia Bruta Estimada -->
+            <div class="pos-card-surface border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 to-sky-400"></div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ganancia Estimada</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-sky-300 font-mono mt-1" x-text="'RD$' + Number(reportAnalytics.estimated_profit || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></p>
+                    </div>
+                    <span class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </span>
+                </div>
+                <div class="mt-2.5 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400">Venta menos Costo</span>
+                    <span class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full font-mono font-bold" x-text="'Margen ' + (reportAnalytics.margin_pct || 0) + '%'"></span>
+                </div>
+            </div>
+
+            <!-- KPI 4: Propinas Legales & ITBIS -->
+            <div class="pos-card-surface border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 to-pink-500"></div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Propina Legal (10%)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-amber-300 font-mono mt-1" x-text="'RD$' + Number(reportAnalytics.period_tips || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></p>
+                    </div>
+                    <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                    </span>
+                </div>
+                <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>ITBIS Facturado:</span>
+                    <strong class="text-slate-200 font-mono" x-text="'RD$' + Number(reportAnalytics.period_tax || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== GRÁFICA 7 DÍAS + TOP PLATOS ESTRELLA ==================== -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
+            <!-- Gráfica de Barras: Últimos 7 Días + Mix de Pagos -->
+            <div class="lg:col-span-7 pos-card-surface border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-3">
+                        <div>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center space-x-1.5">
+                                <i class="fa-solid fa-chart-column text-orange-400"></i>
+                                <span>Comportamiento de Ventas · Últimos 7 Días</span>
+                            </h3>
+                        </div>
+                        <span class="text-[11px] text-slate-400">Pasa el cursor sobre cada barra</span>
+                    </div>
+
+                    <div class="grid grid-cols-7 gap-2 items-end h-40 pt-6 px-1 border-b border-slate-800/90 pb-2">
+                        <template x-for="(day, dIdx) in (reportAnalytics.last_7_days || [])" :key="day.date">
+                            <div class="flex flex-col items-center h-full justify-end group relative">
+                                <span class="text-[10px] font-mono font-bold mb-1 transition-opacity"
+                                      :class="day.total > 0 ? 'text-slate-300' : 'text-slate-600'"
+                                      x-text="day.total >= 1000 ? ((day.total / 1000).toFixed(1) + 'k') : (day.total > 0 ? day.total.toFixed(0) : '0')"></span>
+                                <div class="w-full max-w-[38px] rounded-t-xl transition-all duration-300 relative"
+                                     :title="day.label + ': RD$' + Number(day.total).toFixed(2) + ' (' + day.count + ' tickets)'"
+                                     :class="dIdx === 6 ? 'bg-gradient-to-t from-orange-600 to-amber-400 shadow-lg shadow-orange-500/25' : 'bg-gradient-to-t from-indigo-600/70 to-sky-400/80 group-hover:from-orange-500 group-hover:to-amber-400'"
+                                     :style="'height: ' + Math.max(8, Math.round((day.total / getMax7DayRevenue()) * 100)) + '%'"></div>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="grid grid-cols-7 gap-2 pt-2 text-center">
+                        <template x-for="(day, dIdx) in (reportAnalytics.last_7_days || [])" :key="'lbl-' + day.date">
+                            <span class="text-[10px] font-bold truncate"
+                                  :class="dIdx === 6 ? 'text-orange-300' : 'text-slate-400'"
+                                  x-text="day.label"></span>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Desglose por Forma de Pago -->
+                <div class="mt-4 pt-3 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                        <span class="text-emerald-400 font-bold block">💵 Efectivo</span>
+                        <span class="font-mono text-white font-bold" x-text="'RD$' + Number(reportAnalytics.by_payment?.cash || 0).toFixed(0)"></span>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                        <span class="text-indigo-400 font-bold block">💳 Tarjeta</span>
+                        <span class="font-mono text-white font-bold" x-text="'RD$' + Number(reportAnalytics.by_payment?.card || 0).toFixed(0)"></span>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                        <span class="text-sky-400 font-bold block">📱 Transfer</span>
+                        <span class="font-mono text-white font-bold" x-text="'RD$' + Number(reportAnalytics.by_payment?.transfer || 0).toFixed(0)"></span>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                        <span class="text-amber-400 font-bold block">📄 Crédito</span>
+                        <span class="font-mono text-white font-bold" x-text="'RD$' + Number(reportAnalytics.by_payment?.credit || 0).toFixed(0)"></span>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                        <span class="text-purple-400 font-bold block">⚡ Mixto</span>
+                        <span class="font-mono text-white font-bold" x-text="'RD$' + Number(reportAnalytics.by_payment?.mixed || 0).toFixed(0)"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ranking: Top 6 Platos & Bebidas Estrella + Horas Pico -->
+            <div class="lg:col-span-5 pos-card-surface border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+                <div>
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center space-x-1.5 mb-3">
+                        <i class="fa-solid fa-trophy text-amber-400"></i>
+                        <span>Top Platos & Bebidas Estrella</span>
+                    </h3>
+                    <div class="space-y-2.5">
+                        <template x-for="(tp, tIdx) in (reportAnalytics.top_products || [])" :key="tIdx">
+                            <div class="space-y-1">
+                                <div class="flex justify-between items-center text-xs">
+                                    <div class="flex items-center space-x-2 min-w-0">
+                                        <span class="w-5 h-5 rounded-md text-[10px] font-extrabold font-mono flex items-center justify-center shrink-0"
+                                              :class="tIdx === 0 ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'"
+                                              x-text="'#' + (tIdx + 1)"></span>
+                                        <span class="font-bold text-slate-100 truncate" x-text="tp.name"></span>
+                                    </div>
+                                    <div class="flex items-center space-x-2 shrink-0 font-mono text-[11px]">
+                                        <span class="text-slate-400" x-text="parseFloat(tp.qty_sold) + ' u.'"></span>
+                                        <strong class="text-emerald-400" x-text="'RD$' + Number(tp.revenue).toFixed(0)"></strong>
+                                    </div>
+                                </div>
+                                <div class="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
+                                         :style="'width: ' + Math.max(8, Math.round((parseFloat(tp.revenue) / getMaxTopProductRevenue()) * 100)) + '%'"></div>
+                                </div>
+                            </div>
+                        </template>
+                        <p x-show="!reportAnalytics.top_products || reportAnalytics.top_products.length === 0" class="text-xs text-slate-500 py-6 text-center">
+                            Las ventas procesadas aparecerán aquí automáticamente.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Horas Pico -->
+                <div x-show="reportAnalytics.peak_hours && reportAnalytics.peak_hours.length > 0" class="pt-2.5 border-t border-slate-800/80">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5"><i class="fa-solid fa-clock text-orange-400 mr-1"></i>Horas Pico de Mayor Venta</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="ph in (reportAnalytics.peak_hours || [])" :key="ph.hour_label">
+                            <span class="bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg text-[10px] font-mono text-slate-200">
+                                <strong class="text-orange-300" x-text="ph.hour_label"></strong>
+                                <span x-text="' · RD$' + Number(ph.total).toFixed(0)"></span>
+                            </span>
+                        </template>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Filtros de Ventas (Texto, Método de Pago, Fechas y Cantidad) -->
@@ -1610,6 +2016,7 @@
                             <th class="p-4">Nombre Completo</th>
                             <th class="p-4">Correo Electrónico</th>
                             <th class="p-4">Rol de Acceso</th>
+                            <th class="p-4">PIN Táctil</th>
                             <th class="p-4">Estado</th>
                             <th class="p-4">Fecha Registro</th>
                             <th class="p-4 text-center">Acciones</th>
@@ -1623,6 +2030,12 @@
                                 <td class="p-4 font-mono text-slate-300" x-text="u.email"></td>
                                 <td class="p-4">
                                     <span :class="u.role_name === 'Administrador' ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'" class="px-2.5 py-1 rounded-full text-xs font-bold border" x-text="u.role_name"></span>
+                                </td>
+                                <td class="p-4">
+                                    <span x-show="u.quick_pin" class="bg-orange-500/15 text-orange-300 border border-orange-500/30 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold">
+                                        <i class="fa-solid fa-key mr-1 text-[10px]"></i>Activo
+                                    </span>
+                                    <span x-show="!u.quick_pin" class="text-xs text-slate-500">Sin PIN</span>
                                 </td>
                                 <td class="p-4">
                                     <span :class="u.status === 'active' ? 'text-emerald-400' : 'text-rose-400'" class="font-bold text-xs uppercase" x-text="u.status === 'active' ? 'Activo' : 'Inactivo'"></span>
@@ -1639,7 +2052,7 @@
                             </tr>
                         </template>
                         <tr x-show="filteredUsers.length === 0">
-                            <td colspan="7" class="p-8 text-center text-slate-400 text-sm">No se encontraron usuarios con los filtros aplicados.</td>
+                            <td colspan="8" class="p-8 text-center text-slate-400 text-sm">No se encontraron usuarios con los filtros aplicados.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -2037,9 +2450,16 @@
                     <label class="block text-xs font-medium text-slate-400 mb-1">Correo Electrónico</label>
                     <input type="email" x-model="userForm.email" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1" x-text="userForm.id ? 'Contraseña (Dejar en blanco para conservar)' : 'Contraseña'"></label>
-                    <input type="password" x-model="userForm.password" :required="!userForm.id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" x-text="userForm.id ? 'Contraseña (vacío = conservar)' : 'Contraseña *'"></label>
+                        <input type="password" x-model="userForm.password" :required="!userForm.id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-orange-300 mb-1"><i class="fa-solid fa-table-cells mr-1"></i>PIN Rápido (4 dígitos)</label>
+                        <input type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" x-model="userForm.quick_pin" placeholder="Ej: 1234 (opcional)"
+                               class="w-full bg-slate-900 border border-orange-500/40 rounded-xl px-3 py-2 text-orange-300 font-mono font-bold tracking-widest focus:border-orange-500 focus:outline-none">
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -3193,10 +3613,22 @@
                     return this.denominations.reduce((sum, d) => sum + (d.value * (parseInt(d.count) || 0)), 0);
                 },
 
-                // Reportes
+                // Reportes & Analítica Ejecutiva
                 salesHistory: [],
+                reportAnalytics: {
+                    today_revenue: 0, today_tickets: 0, yesterday_revenue: 0, growth_pct: 0,
+                    period_revenue: 0, period_tickets: 0, avg_ticket: 0, period_tax: 0, period_tips: 0,
+                    estimated_profit: 0, margin_pct: 0, by_payment: {}, last_7_days: [], top_products: [], peak_hours: []
+                },
 
-                // Órdenes (Camarera) y Cocina + PWA + Menú QR
+                // Login Táctil con PIN Rápido
+                loginMode: 'pin',
+                pinStaffList: [],
+                selectedPinUserId: null,
+                pinInput: '',
+
+                // Órdenes (Camarera), Plano del Salón y Cocina + PWA + Menú QR
+                ordersLeftMode: 'floor',
                 ordersList: [],
                 qrTablesList: [],
                 qrSettings: { tables_count: 15, qr_ordering_enabled: 1, qr_public_base_url: '', qr_geofence_enabled: false, qr_lat: '', qr_lng: '', qr_radius_meters: 150, qr_local_public_ip: '' },
@@ -3409,6 +3841,40 @@
                         }
                     } catch (e) {}
                     this.checkAuth();
+                    this.loadPinStaff();
+                    window.addEventListener('keydown', (e) => {
+                        if (!this.currentUser) {
+                            if (this.loginMode === 'pin' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target?.tagName || ''))) {
+                                if (/^\d$/.test(e.key)) {
+                                    e.preventDefault();
+                                    this.pressPinKey(e.key);
+                                } else if (e.key === 'Backspace') {
+                                    e.preventDefault();
+                                    this.pinInput = this.pinInput.slice(0, -1);
+                                } else if (e.key === 'Escape') {
+                                    this.pinInput = '';
+                                }
+                            }
+                            return;
+                        }
+                        if (this.activeTab === 'pos') {
+                            if (e.key === 'F2') {
+                                e.preventDefault();
+                                this.focusBarcodeSearch();
+                            } else if (e.key === 'F4') {
+                                e.preventDefault();
+                                this.addNewTicket();
+                            } else if (e.key === 'F8') {
+                                e.preventDefault();
+                                this.includeTip = !this.includeTip;
+                            } else if (e.key === 'F9') {
+                                e.preventDefault();
+                                if (this.cart.length > 0 && !this.loading && !this.checkoutConfirmModalOpen) {
+                                    this.checkout();
+                                }
+                            }
+                        }
+                    });
                     if ('serviceWorker' in navigator) {
                         navigator.serviceWorker.register('sw.js').catch(() => {});
                     }
@@ -3467,9 +3933,120 @@
                     }
                 },
 
+                async loadPinStaff() {
+                    try {
+                        const res = await fetch('../api/auth.php?action=staff_list');
+                        const data = await res.json();
+                        if (data.success) {
+                            this.pinStaffList = data.data || [];
+                            const withPin = this.pinStaffList.filter(u => u.has_pin == 1);
+                            if (withPin.length > 0) {
+                                if (!this.selectedPinUserId || !withPin.some(u => u.id == this.selectedPinUserId)) {
+                                    this.selectedPinUserId = withPin[0].id;
+                                }
+                            } else {
+                                this.loginMode = 'password';
+                            }
+                        }
+                    } catch (e) {}
+                },
+
+                pressPinKey(digit) {
+                    if (!this.selectedPinUserId) {
+                        this.loginError = 'Selecciona tu perfil primero';
+                        return;
+                    }
+                    if (this.pinInput.length >= 4) return;
+                    this.loginError = '';
+                    this.pinInput += String(digit);
+                    this.playBeep('success');
+                    if (this.pinInput.length === 4) {
+                        this.submitPinLogin();
+                    }
+                },
+
+                async submitPinLogin() {
+                    try {
+                        const res = await fetch('../api/auth.php?action=pin_login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ user_id: this.selectedPinUserId, pin: this.pinInput })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.pinInput = '';
+                            this.loginError = '';
+                            this.currentUser = data.user;
+                            this.activeTab = (data.user.allowed_tabs && data.user.allowed_tabs[0]) ? data.user.allowed_tabs[0] : 'pos';
+                            this.loadData();
+                            if (this.activeTab === 'pos') this.focusBarcodeSearch();
+                        } else {
+                            this.pinInput = '';
+                            this.loginError = data.error || 'PIN incorrecto';
+                            this.playBeep('error');
+                        }
+                    } catch (e) {
+                        this.pinInput = '';
+                        this.loginError = 'Error de conexión';
+                    }
+                },
+
+                getQuickModifiers(productName) {
+                    const n = (productName || '').toLowerCase();
+                    if (/churrasco|ribeye|pica|costilla|asado|parrilla|carne|res|cerdo|bistec|hamburguesa|corte|filete/.test(n)) {
+                        return ['Término Medio', 'Término 3/4', 'Bien Cocido', '+ Yuca', '+ Tostones', '+ Papas', 'Sin Salsa'];
+                    }
+                    if (/pollo|pechuga|alita/.test(n)) {
+                        return ['Bien Cocido', '+ Yuca', '+ Tostones', '+ Papas', 'Salsa Aparte'];
+                    }
+                    if (/cerveza|agua|jugo|limonada|refresco|coca|soda|bebida|trago/.test(n)) {
+                        return ['Bien Fría', 'Sin Hielo', 'Poco Azúcar', 'Con Limón'];
+                    }
+                    return ['Para Empacar', 'Sin Cebolla', 'Salsa Aparte'];
+                },
+
+                toggleItemModifier(item, mod) {
+                    const current = (item.item_notes || '').trim();
+                    const parts = current ? current.split(',').map(s => s.trim()).filter(Boolean) : [];
+                    const idx = parts.findIndex(p => p.toLowerCase() === mod.toLowerCase());
+                    if (idx !== -1) {
+                        parts.splice(idx, 1);
+                    } else {
+                        parts.push(mod);
+                    }
+                    item.item_notes = parts.join(', ');
+                },
+
+                async promptMoveTable(ord) {
+                    const freeTables = this.tableNumbers
+                        .map(n => `Mesa ${n}`)
+                        .filter(tName => !this.getActiveOrderForTable(tName));
+                    const hint = freeTables.length > 0 ? freeTables.slice(0, 10).join(', ') : 'Ej: Mesa 5';
+                    const target = prompt(`Mudar cuenta de ${ord.table_or_customer} (Orden #${ord.id}) a otra mesa libre.\n\nMesas libres: ${hint}\n\nEscribe el número o nombre de la nueva mesa:`, freeTables[0] || '');
+                    if (!target || !target.trim()) return;
+                    const normalized = /^\d+$/.test(target.trim()) ? `Mesa ${target.trim()}` : target.trim();
+                    try {
+                        const res = await fetch('../api/orders.php?action=move_table', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: ord.id, new_table: normalized })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            await this.loadOrders();
+                        } else {
+                            alert(data.error || 'No se pudo mudar la mesa');
+                        }
+                    } catch (e) {
+                        alert('Error de conexión al mudar mesa');
+                    }
+                },
+
                 async logout() {
                     await fetch('../api/auth.php?action=logout', { method: 'POST' });
                     this.currentUser = null;
+                    this.pinInput = '';
+                    this.loadPinStaff();
                     this.tickets = [{ id: 1, name: 'Ticket 1', items: [], customer_id: 1, customer_name: '', payment_method: 'cash', ecf_type: '32' }];
                     this.activeTicketIndex = 0;
                 },
@@ -3739,12 +4316,12 @@
                 },
 
                 openUserModal() {
-                    this.userForm = { id: null, business_id: 1, role_id: 3, name: '', email: '', password: '', status: 'active' };
+                    this.userForm = { id: null, business_id: 1, role_id: 3, name: '', email: '', password: '', quick_pin: '', status: 'active' };
                     this.userModalOpen = true;
                 },
 
                 editUser(u) {
-                    this.userForm = { id: u.id, business_id: u.business_id, role_id: u.role_id, name: u.name, email: u.email, password: '', status: u.status };
+                    this.userForm = { id: u.id, business_id: u.business_id, role_id: u.role_id, name: u.name, email: u.email, password: '', quick_pin: u.quick_pin || '', status: u.status };
                     this.userModalOpen = true;
                 },
 
@@ -3759,6 +4336,7 @@
                     if (data.success) {
                         this.userModalOpen = false;
                         this.loadUsers();
+                        this.loadPinStaff();
                     } else {
                         alert('Error: ' + data.error);
                     }
@@ -4322,7 +4900,92 @@
                     if (data.success) {
                         this.salesHistory = data.data;
                         this.pendingQueueCount = data.pending_queue_count || 0;
+                        if (data.analytics) {
+                            this.reportAnalytics = data.analytics;
+                        }
                     }
+                },
+
+                getMax7DayRevenue() {
+                    const arr = (this.reportAnalytics?.last_7_days || []).map(d => parseFloat(d.total || 0));
+                    return Math.max(1, ...arr);
+                },
+
+                getMaxTopProductRevenue() {
+                    const arr = (this.reportAnalytics?.top_products || []).map(p => parseFloat(p.revenue || 0));
+                    return Math.max(1, ...arr);
+                },
+
+                exportSalesCsv() {
+                    const rows = this.filteredSalesHistory || [];
+                    if (rows.length === 0) {
+                        alert('No hay ventas en la vista actual para exportar.');
+                        return;
+                    }
+                    const headers = ['ID Venta', 'Fecha', 'Cliente / Mesa', 'RNC / Cedula', 'Tipo Comprobante', 'e-NCF', 'Subtotal', 'ITBIS', 'Propina 10%', 'Total RD$', 'Metodo Pago', 'Estado'];
+                    const csvLines = [headers.join(',')];
+                    rows.forEach(s => {
+                        const cols = [
+                            s.id,
+                            `"${(s.created_at || '').replace(/"/g, '""')}"`,
+                            `"${(s.customer_name || 'Consumidor Final').replace(/"/g, '""')}"`,
+                            `"${(s.rnc_cedula || '').replace(/"/g, '""')}"`,
+                            `"${s.ecf_type || 'TICKET'}"`,
+                            `"${s.ecf_ncf || ''}"`,
+                            Number(s.subtotal || 0).toFixed(2),
+                            Number(s.tax_total || 0).toFixed(2),
+                            Number(s.tip_amount || 0).toFixed(2),
+                            Number(s.total || 0).toFixed(2),
+                            `"${s.payment_method || ''}"`,
+                            `"${s.status || ''}"`
+                        ];
+                        csvLines.push(cols.join(','));
+                    });
+                    const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `reporte_ventas_${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                },
+
+                export607Csv() {
+                    const rows = (this.filteredSalesHistory || []).filter(s => s.status === 'completed');
+                    if (rows.length === 0) {
+                        alert('No hay ventas completadas para generar el pre-reporte 607.');
+                        return;
+                    }
+                    const headers = ['RNC/Cedula', 'Tipo ID', 'NCF / e-NCF', 'NCF Modificado', 'Fecha Comprobante', 'Monto Facturado (Sin ITBIS)', 'ITBIS Facturado', 'Propina Legal (10%)', 'Efectivo', 'Tarjeta', 'Transferencia', 'Venta a Credito'];
+                    const csvLines = [headers.join(',')];
+                    rows.forEach(s => {
+                        const rnc = (s.rnc_cedula || '').replace(/\D/g, '');
+                        const tipoId = rnc.length === 9 ? '1' : (rnc.length === 11 ? '2' : '3');
+                        const dt = (s.created_at || '').slice(0, 10).replace(/-/g, '');
+                        const tot = Number(s.total || 0).toFixed(2);
+                        const cols = [
+                            `"${rnc}"`,
+                            tipoId,
+                            `"${s.ecf_ncf || ('INTERNO-' + s.id)}"`,
+                            `"${s.reference_ncf || ''}"`,
+                            `"${dt}"`,
+                            Number(s.subtotal || 0).toFixed(2),
+                            Number(s.tax_total || 0).toFixed(2),
+                            Number(s.tip_amount || 0).toFixed(2),
+                            s.payment_method === 'cash' ? tot : '0.00',
+                            s.payment_method === 'card' ? tot : '0.00',
+                            s.payment_method === 'transfer' ? tot : '0.00',
+                            s.payment_method === 'credit' ? tot : '0.00'
+                        ];
+                        csvLines.push(cols.join(','));
+                    });
+                    const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `DGII_607_ventas_${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
                 },
 
                 async syncDgiiQueue() {

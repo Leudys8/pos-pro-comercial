@@ -143,8 +143,36 @@ try {
     } elseif ($method === 'PUT') {
         if (!isset($_SESSION['user'])) {
             http_response_code(401);
-            throw new Exception("Solo el personal autorizado puede cambiar el estado de las órdenes");
+            throw new Exception("Solo el personal autorizado puede modificar las órdenes");
         }
+
+        if ($action === 'move_table') {
+            $orderId = (int)($input['id'] ?? 0);
+            $newTable = trim((string)($input['new_table'] ?? ''));
+            if (!$orderId || $newTable === '') {
+                throw new Exception("Indica la orden y la nueva mesa destino");
+            }
+            $stmtCur = $pdo->prepare("SELECT business_id, table_or_customer, status FROM kitchen_orders WHERE id = ?");
+            $stmtCur->execute([$orderId]);
+            $curOrd = $stmtCur->fetch();
+            if (!$curOrd || in_array($curOrd['status'], ['paid', 'cancelled'], true)) {
+                throw new Exception("La orden seleccionada ya no está abierta");
+            }
+            $stmtOccupied = $pdo->prepare("
+                SELECT id FROM kitchen_orders
+                WHERE business_id = ? AND LOWER(table_or_customer) = LOWER(?) AND status IN ('pending', 'preparing', 'ready') AND id != ?
+                LIMIT 1
+            ");
+            $stmtOccupied->execute([$curOrd['business_id'], $newTable, $orderId]);
+            if ($stmtOccupied->fetch()) {
+                throw new Exception("La {$newTable} ya tiene una cuenta abierta activa. Elige una mesa libre.");
+            }
+            $stmtMove = $pdo->prepare("UPDATE kitchen_orders SET table_or_customer = ?, order_type = 'mesa' WHERE id = ?");
+            $stmtMove->execute([$newTable, $orderId]);
+            echo json_encode(['success' => true, 'message' => "Cuenta trasladada exitosamente a {$newTable}"]);
+            exit;
+        }
+
         $orderId = (int)($input['id'] ?? 0);
         $newStatus = $input['status'] ?? '';
         $saleId = isset($input['sale_id']) ? (int)$input['sale_id'] : null;

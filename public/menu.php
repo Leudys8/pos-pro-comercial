@@ -135,10 +135,18 @@ $token = trim($_GET['k'] ?? '');
                                 </template>
                             </div>
                         </div>
-                        <!-- Nota por plato cuando está en carrito -->
-                        <div x-show="getQty(prod.id) > 0" class="mt-2.5 pt-2.5 border-t border-stone-800">
+                        <!-- Nota por plato + Modificadores Rápidos de 1 Toque cuando está en carrito -->
+                        <div x-show="getQty(prod.id) > 0" class="mt-2.5 pt-2.5 border-t border-stone-800 space-y-2">
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="mod in getQuickModifiers(prod)" :key="mod">
+                                    <button type="button" @click="toggleItemModifier(prod.id, mod)"
+                                            :class="getItemNote(prod.id).includes(mod) ? 'bg-orange-500 text-stone-950 border-orange-400 font-extrabold' : 'bg-stone-950 text-stone-300 border-stone-700'"
+                                            class="px-2.5 py-1 rounded-full border text-[11px] transition-all"
+                                            x-text="mod"></button>
+                                </template>
+                            </div>
                             <input type="text" :value="getItemNote(prod.id)" @input="setItemNote(prod.id, $event.target.value)"
-                                   placeholder="Nota para cocina (ej: término 3/4, bien cocido, sin cebolla...)"
+                                   placeholder="Otra indicación (ej: sin sal, salsa aparte...)"
                                    class="w-full bg-stone-950 border border-stone-800 rounded-xl px-3 py-1.5 text-xs text-stone-200 focus:outline-none focus:border-orange-500">
                         </div>
                     </div>
@@ -398,6 +406,29 @@ $token = trim($_GET['k'] ?? '');
                 setItemNote(id, val) {
                     const it = this.cart.find(i => i.id == id);
                     if (it) it.item_notes = val;
+                },
+
+                getQuickModifiers(prod) {
+                    const text = ((prod.name || '') + ' ' + (prod.category_name || '')).toLowerCase();
+                    if (/churrasco|ribeye|pica|costilla|asado|parrilla|carne|res|cerdo|corte|bistec|hamburguesa/.test(text)) {
+                        return ['Término Medio', 'Término 3/4', 'Bien Cocido', '+ Yuca', '+ Tostones', '+ Papas'];
+                    }
+                    if (/pollo|pechuga|alita/.test(text)) {
+                        return ['Bien Cocido', '+ Yuca', '+ Tostones', '+ Papas', 'Salsa Aparte'];
+                    }
+                    if (/cerveza|agua|jugo|limonada|refresco|soda|bebida/.test(text)) {
+                        return ['Bien Fría', 'Sin Hielo', 'Poco Azúcar', 'Con Limón'];
+                    }
+                    return ['Sin Cebolla', 'Salsa Aparte', 'Para Llevar'];
+                },
+
+                toggleItemModifier(id, mod) {
+                    const cur = this.getItemNote(id).trim();
+                    const parts = cur ? cur.split(',').map(s => s.trim()).filter(Boolean) : [];
+                    const idx = parts.findIndex(p => p.toLowerCase() === mod.toLowerCase());
+                    if (idx !== -1) parts.splice(idx, 1);
+                    else parts.push(mod);
+                    this.setItemNote(id, parts.join(', '));
                 },
 
                 changeQty(prod, delta) {
