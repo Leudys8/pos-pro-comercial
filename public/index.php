@@ -83,6 +83,19 @@
             color: #ffffff !important;
             box-shadow: 0 6px 18px -4px var(--pos-glow-1), inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
+        .pos-theme-text {
+            color: var(--pos-accent) !important;
+        }
+        .pos-panel {
+            background: linear-gradient(165deg, rgba(15, 23, 42, 0.86) 0%, rgba(9, 14, 26, 0.95) 100%);
+            border: 1px solid rgba(51, 65, 85, 0.65);
+            box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        .pos-modal {
+            background: linear-gradient(165deg, rgba(15, 23, 42, 0.97) 0%, rgba(8, 12, 22, 0.99) 100%);
+            border: 1px solid rgba(71, 85, 105, 0.55);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
         .pos-card-surface {
             background: linear-gradient(165deg, rgba(30, 41, 59, 0.78) 0%, rgba(15, 23, 42, 0.94) 100%);
             box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -318,18 +331,18 @@
         </div>
     </header>
 
-    <!-- Menú Móvil -->
-    <div x-show="currentUser" class="md:hidden bg-slate-800 border-b border-slate-700 flex justify-around items-center px-2 py-2 text-[11px] overflow-x-auto gap-1 shrink-0">
-        <button x-show="isTabAllowed('pos')" @click="activeTab = 'pos'; $nextTick(() => focusBarcodeSearch())" :class="activeTab === 'pos' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-cash-register mb-1 text-base"></i><span>POS</span></button>
-        <button x-show="isTabAllowed('orders')" @click="activeTab = 'orders'; loadOrders()" :class="activeTab === 'orders' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-bell-concierge mb-1 text-base"></i><span>Órdenes</span></button>
-        <button x-show="isTabAllowed('kitchen')" @click="activeTab = 'kitchen'; loadOrders()" :class="activeTab === 'kitchen' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-fire-burner mb-1 text-base"></i><span>Cocina</span></button>
-        <button x-show="isTabAllowed('qr_tables')" @click="activeTab = 'qr_tables'; loadQrTables()" :class="activeTab === 'qr_tables' ? 'text-orange-400 font-bold bg-orange-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-qrcode mb-1 text-base"></i><span>QR Mesas</span></button>
-        <button x-show="isTabAllowed('inventory')" @click="activeTab = 'inventory'; loadInventory()" :class="activeTab === 'inventory' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-boxes-stacked mb-1 text-base"></i><span>Inventario</span></button>
-        <button x-show="isTabAllowed('customers')" @click="activeTab = 'customers'; loadCustomers()" :class="activeTab === 'customers' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-users mb-1 text-base"></i><span>Clientes</span></button>
-        <button x-show="isTabAllowed('reports')" @click="activeTab = 'reports'; loadReports()" :class="activeTab === 'reports' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-chart-line mb-1 text-base"></i><span>Ventas</span></button>
-        <button x-show="isTabAllowed('cash')" @click="activeTab = 'cash'; loadCashStatus()" :class="activeTab === 'cash' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-vault mb-1 text-base"></i><span>Caja</span></button>
-        <button x-show="isTabAllowed('users')" @click="activeTab = 'users'; loadUsers()" :class="activeTab === 'users' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-user-gear mb-1 text-base"></i><span>Usuarios</span></button>
-        <button x-show="isTabAllowed('dgii_config')" @click="activeTab = 'dgii_config'; loadBusinessConfig()" :class="activeTab === 'dgii_config' ? 'text-indigo-400 font-bold bg-indigo-500/10 rounded-xl' : 'text-slate-400'" class="flex flex-col items-center px-2.5 py-1 whitespace-nowrap"><i class="fa-solid fa-shield-halved mb-1 text-base"></i><span>DGII</span></button>
+    <!-- Menú Móvil (Unificado con el tema activo y sin barra blanca) -->
+    <div x-show="currentUser" class="md:hidden bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/90 flex items-center px-2 py-2 text-[11px] overflow-x-auto no-scrollbar gap-1.5 shrink-0">
+        <button x-show="isTabAllowed('pos')" @click="activeTab = 'pos'; $nextTick(() => focusBarcodeSearch())" :class="activeTab === 'pos' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-cash-register mb-0.5 text-sm"></i><span>POS</span></button>
+        <button x-show="isTabAllowed('orders')" @click="activeTab = 'orders'; loadOrders()" :class="activeTab === 'orders' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-bell-concierge mb-0.5 text-sm"></i><span>Órdenes</span></button>
+        <button x-show="isTabAllowed('kitchen')" @click="activeTab = 'kitchen'; loadOrders()" :class="activeTab === 'kitchen' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-fire-burner mb-0.5 text-sm"></i><span>Cocina</span></button>
+        <button x-show="isTabAllowed('qr_tables')" @click="activeTab = 'qr_tables'; loadQrTables()" :class="activeTab === 'qr_tables' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-qrcode mb-0.5 text-sm"></i><span>QR Mesas</span></button>
+        <button x-show="isTabAllowed('inventory')" @click="activeTab = 'inventory'; loadInventory()" :class="activeTab === 'inventory' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-boxes-stacked mb-0.5 text-sm"></i><span>Inventario</span></button>
+        <button x-show="isTabAllowed('customers')" @click="activeTab = 'customers'; loadCustomers()" :class="activeTab === 'customers' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-users mb-0.5 text-sm"></i><span>Clientes</span></button>
+        <button x-show="isTabAllowed('reports')" @click="activeTab = 'reports'; loadReports()" :class="activeTab === 'reports' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-chart-line mb-0.5 text-sm"></i><span>Ventas</span></button>
+        <button x-show="isTabAllowed('cash')" @click="activeTab = 'cash'; loadCashStatus()" :class="activeTab === 'cash' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-vault mb-0.5 text-sm"></i><span>Caja</span></button>
+        <button x-show="isTabAllowed('users')" @click="activeTab = 'users'; loadUsers()" :class="activeTab === 'users' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-user-gear mb-0.5 text-sm"></i><span>Usuarios</span></button>
+        <button x-show="isTabAllowed('dgii_config')" @click="activeTab = 'dgii_config'; loadBusinessConfig()" :class="activeTab === 'dgii_config' ? 'pos-active-pill font-extrabold' : 'text-slate-400 bg-slate-900/60'" class="flex flex-col items-center px-3 py-1.5 rounded-xl whitespace-nowrap transition-all"><i class="fa-solid fa-shield-halved mb-0.5 text-sm"></i><span>DGII</span></button>
     </div>
 
     <!-- ==================== MÓDULO 1: POS (PUNTO DE VENTA) ==================== -->
@@ -661,9 +674,9 @@
         <!-- Barra Superior Móvil / Tablet -->
         <div class="lg:hidden grid grid-cols-3 gap-1.5 p-2 bg-slate-900 border-b border-slate-800 shrink-0">
             <button type="button" @click="mobileOrdersView = 'menu'"
-                    :class="mobileOrdersView === 'menu' ? 'bg-orange-600 text-white shadow-md shadow-orange-600/30' : 'bg-slate-800 text-slate-400'"
+                    :class="mobileOrdersView === 'menu' ? 'pos-active-pill font-extrabold' : 'bg-slate-800 text-slate-400'"
                     class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition-all">
-                <i class="fa-solid fa-pizza-slice"></i><span>Mesas & Menú</span>
+                <i class="fa-solid fa-map-location-dot"></i><span>Salón & Menú</span>
             </button>
             <button type="button" @click="mobileOrdersView = 'compose'; desktopOrdersTab = 'compose'"
                     :class="mobileOrdersView === 'compose' ? 'bg-orange-600 text-white shadow-md shadow-orange-600/30' : 'bg-slate-800 text-slate-400'"
@@ -701,10 +714,13 @@
                     <!-- Indicadores en Vivo del Salón -->
                     <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
                         <span class="bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 px-2.5 py-1 rounded-full">
-                            ● <span class="font-mono" x-text="tableNumbers.filter(n => !getActiveOrderForTable('Mesa ' + n)).length"></span> Libres
+                            ● <span class="font-mono" x-text="floorTables.filter(t => !t.ord).length"></span> Libres
                         </span>
                         <span class="bg-amber-500/10 text-amber-300 border border-amber-500/25 px-2.5 py-1 rounded-full">
-                            🔥 <span class="font-mono" x-text="tableNumbers.filter(n => !!getActiveOrderForTable('Mesa ' + n)).length"></span> Ocupadas
+                            🔥 <span class="font-mono" x-text="floorTables.filter(t => !!t.ord).length"></span> Ocupadas
+                        </span>
+                        <span class="bg-slate-950 text-emerald-400 border border-slate-800 px-2.5 py-1 rounded-full font-mono">
+                            RD$<span x-text="floorTables.reduce((s, t) => s + t.total, 0).toFixed(0)"></span> en salón
                         </span>
                         <span x-show="ordersList.filter(o => o.bill_requested == 1).length > 0"
                               class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-full animate-pulse">
@@ -723,24 +739,24 @@
 
                 <!-- ==================== VISTA A: PLANO VISUAL DEL SALÓN EN VIVO ==================== -->
                 <div x-show="ordersLeftMode === 'floor'" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 pt-1">
-                    <template x-for="num in tableNumbers" :key="'floor-mesa-' + num">
-                        <div class="relative py-1.5" x-data="{ get ord() { return getActiveOrderForTable('Mesa ' + num); } }">
+                    <template x-for="tbl in floorTables" :key="'floor-mesa-' + tbl.num">
+                        <div class="relative py-1.5">
                             <!-- Respaldo visual de sillas superiores -->
                             <div class="flex justify-center space-x-4 mb-1">
                                 <span class="w-7 h-1.5 rounded-full transition-colors"
-                                      :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500' : (ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
+                                      :class="tbl.ord ? (tbl.ord.bill_requested == 1 ? 'bg-rose-500' : (tbl.ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
                                 <span class="w-7 h-1.5 rounded-full transition-colors"
-                                      :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500' : (ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
+                                      :class="tbl.ord ? (tbl.ord.bill_requested == 1 ? 'bg-rose-500' : (tbl.ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
                             </div>
 
                             <!-- Superficie de la Mesa -->
-                            <div @click="selectTableForOrder('Mesa ' + num); ordersLeftMode = 'menu'"
+                            <div @click="selectTableForOrder(tbl.name); ordersLeftMode = 'menu'"
                                  :class="{
-                                     'border-rose-500 bg-rose-950/30 ring-2 ring-rose-500/30 shadow-rose-900/30': ord && ord.bill_requested == 1,
-                                     'border-emerald-500/70 bg-emerald-950/20 shadow-emerald-900/20': ord && ord.bill_requested != 1 && ord.status === 'ready',
-                                     'border-sky-500/70 bg-sky-950/20 shadow-sky-900/20': ord && ord.bill_requested != 1 && ord.status === 'preparing',
-                                     'border-amber-500/70 bg-amber-950/20 shadow-amber-900/20': ord && ord.bill_requested != 1 && ord.status === 'pending',
-                                     'border-slate-800 bg-slate-900/85 hover:border-emerald-500/50 hover:bg-slate-900': !ord
+                                     'border-rose-500 bg-rose-950/30 ring-2 ring-rose-500/30 shadow-rose-900/30': tbl.ord && tbl.ord.bill_requested == 1,
+                                     'border-emerald-500/70 bg-emerald-950/20 shadow-emerald-900/20': tbl.ord && tbl.ord.bill_requested != 1 && tbl.ord.status === 'ready',
+                                     'border-sky-500/70 bg-sky-950/20 shadow-sky-900/20': tbl.ord && tbl.ord.bill_requested != 1 && tbl.ord.status === 'preparing',
+                                     'border-amber-500/70 bg-amber-950/20 shadow-amber-900/20': tbl.ord && tbl.ord.bill_requested != 1 && tbl.ord.status === 'pending',
+                                     'border-slate-800 pos-card-surface hover:border-emerald-500/50': !tbl.ord
                                  }"
                                  class="rounded-2xl border-2 p-3.5 cursor-pointer transition-all shadow-xl flex flex-col justify-between min-h-[142px] group">
 
@@ -748,51 +764,51 @@
                                 <div class="flex items-start justify-between gap-1.5">
                                     <div class="flex items-center space-x-2">
                                         <span class="w-8 h-8 rounded-xl font-extrabold font-mono text-xs flex items-center justify-center shadow"
-                                              :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500 text-white' : 'bg-orange-500 text-slate-950') : 'bg-slate-800 text-slate-300 group-hover:bg-emerald-500 group-hover:text-slate-950'"
-                                              x-text="'M' + num"></span>
+                                              :class="tbl.ord ? (tbl.ord.bill_requested == 1 ? 'bg-rose-500 text-white' : 'bg-orange-500 text-slate-950') : 'bg-slate-800 text-slate-300 group-hover:bg-emerald-500 group-hover:text-slate-950'"
+                                              x-text="'M' + tbl.num"></span>
                                         <div>
-                                            <h4 class="text-xs font-extrabold text-white leading-tight" x-text="'Mesa ' + num"></h4>
-                                            <span x-show="!ord" class="text-[10px] font-bold text-emerald-400">● Libre</span>
-                                            <span x-show="ord" class="text-[10px] font-mono text-slate-400" x-text="ord ? ('#' + ord.id + ' · ' + getOrderElapsedMinutes(ord.created_at) + 'm') : ''"></span>
+                                            <h4 class="text-xs font-extrabold text-white leading-tight" x-text="tbl.name"></h4>
+                                            <span x-show="!tbl.ord" class="text-[10px] font-bold text-emerald-400">● Libre</span>
+                                            <span x-show="tbl.ord" class="text-[10px] font-mono text-slate-400" x-text="tbl.ord ? ('#' + tbl.ord.id + ' · ' + getOrderElapsedMinutes(tbl.ord.created_at) + 'm') : ''"></span>
                                         </div>
                                     </div>
                                     <div class="flex flex-col items-end gap-1">
-                                        <span x-show="ord && ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md">📱 QR</span>
-                                        <span x-show="ord && ord.bill_requested == 1" class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md animate-pulse">🧾 CUENTA</span>
-                                        <span x-show="ord && ord.bill_requested != 1"
+                                        <span x-show="tbl.ord && tbl.ord.source === 'qr'" class="bg-orange-500 text-slate-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md">📱 QR</span>
+                                        <span x-show="tbl.ord && tbl.ord.bill_requested == 1" class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md animate-pulse">🧾 CUENTA</span>
+                                        <span x-show="tbl.ord && tbl.ord.bill_requested != 1"
                                               :class="{
-                                                  'bg-amber-500 text-slate-950': ord?.status === 'pending',
-                                                  'bg-sky-500 text-slate-950': ord?.status === 'preparing',
-                                                  'bg-emerald-500 text-slate-950': ord?.status === 'ready'
+                                                  'bg-amber-500 text-slate-950': tbl.ord?.status === 'pending',
+                                                  'bg-sky-500 text-slate-950': tbl.ord?.status === 'preparing',
+                                                  'bg-emerald-500 text-slate-950': tbl.ord?.status === 'ready'
                                               }"
                                               class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-md"
-                                              x-text="ord?.status === 'pending' ? 'Espera' : (ord?.status === 'preparing' ? 'Parrilla' : 'Servida')"></span>
+                                              x-text="tbl.ord?.status === 'pending' ? 'Espera' : (tbl.ord?.status === 'preparing' ? 'Preparando' : 'Lista')"></span>
                                     </div>
                                 </div>
 
                                 <!-- Cuerpo: Cliente y Consumo -->
-                                <template x-if="ord">
+                                <template x-if="tbl.ord">
                                     <div class="mt-2 space-y-2">
                                         <div class="flex items-center justify-between text-[11px]">
-                                            <span class="text-orange-200 font-bold truncate max-w-[115px]" x-text="'👤 ' + (ord.guest_name || 'Cliente')"></span>
+                                            <span class="text-orange-200 font-bold truncate max-w-[115px]" x-text="'👤 ' + (tbl.ord.guest_name || 'Cliente')"></span>
                                             <span class="text-emerald-400 font-extrabold font-mono text-sm"
-                                                  x-text="'RD$' + (ord.items || []).reduce((s, it) => s + (parseFloat(it.quantity) * parseFloat(it.unit_price)), 0).toFixed(0)"></span>
+                                                  x-text="'RD$' + tbl.total.toFixed(0)"></span>
                                         </div>
                                         <!-- Acciones Rápidas de Mesa sin salir del Mapa -->
                                         <div class="grid grid-cols-4 gap-1 pt-1.5 border-t border-white/10" @click.stop>
-                                            <button type="button" @click="startAddingToOrder(ord); ordersLeftMode = 'menu'"
+                                            <button type="button" @click="startAddingToOrder(tbl.ord); ordersLeftMode = 'menu'"
                                                     class="bg-slate-800/90 hover:bg-orange-600 text-orange-300 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition-colors" title="Agregar más platos">
                                                 +Platos
                                             </button>
-                                            <button type="button" @click="promptMoveTable(ord)"
+                                            <button type="button" @click="promptMoveTable(tbl.ord)"
                                                     class="bg-slate-800/90 hover:bg-sky-600 text-sky-300 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition-colors" title="Mudar cuenta a otra mesa">
                                                 ⇄Mudar
                                             </button>
-                                            <button type="button" @click="printOrderSlip(ord)"
+                                            <button type="button" @click="printOrderSlip(tbl.ord)"
                                                     class="bg-slate-800/90 hover:bg-slate-700 text-slate-200 py-1.5 rounded-lg text-[10px] font-bold transition-colors" title="Imprimir pre-cuenta">
                                                 <i class="fa-solid fa-print"></i>
                                             </button>
-                                            <button type="button" x-show="isTabAllowed('pos')" @click="sendOrderToPos(ord)"
+                                            <button type="button" x-show="isTabAllowed('pos')" @click="sendOrderToPos(tbl.ord)"
                                                     class="bg-emerald-600 hover:bg-emerald-500 text-white py-1.5 rounded-lg text-[10px] font-extrabold transition-colors" title="Facturar en Caja POS">
                                                 $
                                             </button>
@@ -800,7 +816,7 @@
                                     </div>
                                 </template>
 
-                                <template x-if="!ord">
+                                <template x-if="!tbl.ord">
                                     <div class="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 group-hover:text-emerald-300">
                                         <span>Disponible</span>
                                         <span class="font-bold">Abrir →</span>
@@ -811,9 +827,9 @@
                             <!-- Respaldo visual de sillas inferiores -->
                             <div class="flex justify-center space-x-4 mt-1">
                                 <span class="w-7 h-1.5 rounded-full transition-colors"
-                                      :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500' : (ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
+                                      :class="tbl.ord ? (tbl.ord.bill_requested == 1 ? 'bg-rose-500' : (tbl.ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
                                 <span class="w-7 h-1.5 rounded-full transition-colors"
-                                      :class="ord ? (ord.bill_requested == 1 ? 'bg-rose-500' : (ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
+                                      :class="tbl.ord ? (tbl.ord.bill_requested == 1 ? 'bg-rose-500' : (tbl.ord.status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400')) : 'bg-slate-700/80'"></span>
                             </div>
                         </div>
                     </template>
@@ -1247,30 +1263,51 @@
     </main>
 
     <!-- ==================== MÓDULO 2: INVENTARIO ==================== -->
-    <main x-show="currentUser && activeTab === 'inventory'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50">
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+    <main x-show="currentUser && activeTab === 'inventory'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
             <div>
-                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-boxes-stacked text-indigo-400"></i>
-                    <span>Gestión de Inventario, Productos y Lotes (FEFO)</span>
+                <h2 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-boxes-stacked pos-theme-text"></i>
+                    <span>Catálogo de Platos, Inventario y Kardex</span>
                 </h2>
-                <p class="text-xs text-slate-400">Control de stock, precios, códigos de barras y caducidades.</p>
+                <p class="text-xs text-slate-400">Control de carta gastronómica, bebidas, insumos, costos y alertas de stock.</p>
             </div>
-            <button @click="openProductModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2">
-                <i class="fa-solid fa-plus"></i><span>Nuevo Producto</span>
+            <button @click="openProductModal()" class="pos-active-pill text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2 self-start sm:self-auto">
+                <i class="fa-solid fa-plus"></i><span>Nuevo Producto / Plato</span>
             </button>
         </div>
 
-        <!-- Filtros de Inventario (Búsqueda por texto y Categoría) -->
-        <div class="mb-4 flex flex-col sm:flex-row gap-3">
+        <!-- Resumen Rápido de Inventario -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div class="pos-card-surface border border-slate-800 rounded-2xl px-4 py-3">
+                <span class="text-[10px] font-bold uppercase text-slate-400">Total Catálogo</span>
+                <p class="text-lg font-extrabold text-white font-mono mt-0.5" x-text="(inventoryProducts || []).length + ' ítems'"></p>
+            </div>
+            <div class="pos-card-surface border border-slate-800 rounded-2xl px-4 py-3">
+                <span class="text-[10px] font-bold uppercase text-amber-300/90">Platos de Cocina</span>
+                <p class="text-lg font-extrabold text-amber-300 font-mono mt-0.5" x-text="(inventoryProducts || []).filter(p => p.product_type === 'prepared').length"></p>
+            </div>
+            <div class="pos-card-surface border border-slate-800 rounded-2xl px-4 py-3">
+                <span class="text-[10px] font-bold uppercase text-rose-300/90">Stock Bajo / Agotados</span>
+                <p class="text-lg font-extrabold text-rose-400 font-mono mt-0.5" x-text="(inventoryProducts || []).filter(p => p.product_type === 'standard' && parseInt(p.stock || 0) <= parseInt(p.min_stock || 5)).length"></p>
+            </div>
+            <div class="pos-card-surface border border-slate-800 rounded-2xl px-4 py-3">
+                <span class="text-[10px] font-bold uppercase text-emerald-300/90">Valor Stock (Costo)</span>
+                <p class="text-lg font-extrabold text-emerald-400 font-mono mt-0.5"
+                   x-text="'RD$' + (inventoryProducts || []).filter(p => p.product_type === 'standard').reduce((s, p) => s + (parseFloat(p.cost_price || 0) * Math.max(0, parseInt(p.stock || 0))), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></p>
+            </div>
+        </div>
+
+        <!-- Filtros de Inventario -->
+        <div class="mb-4 flex flex-col sm:flex-row gap-3 pos-panel p-3 rounded-2xl">
             <div class="relative flex-1">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    <i class="fa-solid fa-magnifying-glass text-xs pos-theme-text"></i>
                 </span>
                 <input type="text" x-model="inventorySearchQuery" placeholder="Filtrar por nombre, código de barras o tipo..."
-                       class="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500 text-white placeholder-slate-400">
+                       class="w-full pl-10 pr-4 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-xs focus:outline-none focus:border-orange-500 text-white placeholder-slate-400">
             </div>
-            <select x-model="inventoryCategoryFilter" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 text-slate-200 font-semibold">
+            <select x-model="inventoryCategoryFilter" class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-orange-500 text-slate-200 font-semibold">
                 <option value="all">Todas las Categorías</option>
                 <template x-for="cat in categories" :key="cat">
                     <option :value="cat" x-text="cat"></option>
@@ -1278,27 +1315,27 @@
             </select>
         </div>
 
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
+        <div class="pos-panel rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-800/90 border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase">
-                            <th class="p-4">Código / Barras</th>
-                            <th class="p-4">Producto</th>
+                        <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                            <th class="p-4">Código</th>
+                            <th class="p-4">Producto / Plato</th>
                             <th class="p-4">Tipo</th>
                             <th class="p-4">Categoría</th>
                             <th class="p-4">Costo</th>
                             <th class="p-4">Precio Venta</th>
                             <th class="p-4">ITBIS</th>
-                            <th class="p-4">Stock</th>
+                            <th class="p-4">Disponibilidad</th>
                             <th class="p-4 text-center">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-700/60 text-sm">
+                    <tbody class="divide-y divide-slate-800/80 text-sm">
                         <template x-for="p in filteredInventoryProducts" :key="p.id">
-                            <tr class="hover:bg-slate-700/30 transition-colors">
-                                <td class="p-4 font-mono text-xs text-slate-300" x-text="p.barcode"></td>
-                                <td class="p-4 font-medium text-white">
+                            <tr class="hover:bg-slate-800/40 transition-colors">
+                                <td class="p-4 font-mono text-xs text-slate-400" x-text="p.barcode"></td>
+                                <td class="p-4 font-bold text-white">
                                     <div x-text="p.name"></div>
                                     <div x-show="p.recipes && p.recipes.length > 0" class="flex flex-wrap gap-1 mt-1">
                                         <template x-for="r in (p.recipes || [])" :key="r.ingredient_id">
@@ -1308,21 +1345,27 @@
                                     </div>
                                 </td>
                                 <td class="p-4">
-                                    <span :class="parseInt(p.is_ingredient || 0) === 1 ? 'bg-purple-500/20 text-purple-300 border-purple-500/30' : (p.product_type === 'prepared' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30')"
-                                          class="px-2 py-0.5 rounded text-[10px] font-bold border"
-                                          x-text="parseInt(p.is_ingredient || 0) === 1 ? 'Insumo / Masa' : (p.product_type === 'prepared' ? 'Plato / Pizza' : 'Estándar')"></span>
-                                </td>
-                                <td class="p-4 text-slate-300" x-text="p.category_name || 'Sin Categoría'"></td>
-                                <td class="p-4 text-slate-400" x-text="'RD$' + parseFloat(p.cost_price).toFixed(2)"></td>
-                                <td class="p-4 font-semibold text-emerald-400" x-text="'RD$' + parseFloat(p.sale_price).toFixed(2)"></td>
-                                <td class="p-4">
-                                    <span :class="parseFloat(p.tax_rate ?? 18) === 0 ? 'bg-slate-700 text-slate-300 border-slate-600' : 'bg-sky-500/15 text-sky-300 border-sky-500/30'"
-                                          class="px-2 py-0.5 rounded text-[10px] font-bold border"
-                                          x-text="parseFloat(p.tax_rate ?? 18) === 0 ? 'Exento (0%)' : parseFloat(p.tax_rate ?? 18) + '%'"></span>
+                                    <span :class="parseInt(p.is_ingredient || 0) === 1 ? 'bg-purple-500/15 text-purple-300 border-purple-500/30' : (p.product_type === 'prepared' ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-sky-500/15 text-sky-300 border-sky-500/30')"
+                                          class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border"
+                                          x-text="parseInt(p.is_ingredient || 0) === 1 ? 'Insumo' : (p.product_type === 'prepared' ? '🔥 Cocina' : '📦 Inventario')"></span>
                                 </td>
                                 <td class="p-4">
-                                    <span x-show="p.product_type === 'prepared'" class="bg-indigo-500/20 text-indigo-300 border-indigo-500/30 px-2.5 py-1 rounded-full text-xs font-bold border">Menú Libre</span>
-                                    <span x-show="p.product_type !== 'prepared'" :class="p.stock > p.min_stock ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'" class="px-2.5 py-1 rounded-full text-xs font-bold border" x-text="p.stock + ' ' + (p.sale_unit || '')"></span>
+                                    <span :class="getCategoryMeta(p.category_name).badge"
+                                          class="inline-flex items-center space-x-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border">
+                                        <i class="fa-solid text-[10px]" :class="getCategoryMeta(p.category_name).icon"></i>
+                                        <span x-text="p.category_name || 'General'"></span>
+                                    </span>
+                                </td>
+                                <td class="p-4 text-slate-400 font-mono text-xs" x-text="'RD$' + parseFloat(p.cost_price).toFixed(2)"></td>
+                                <td class="p-4 font-extrabold text-emerald-400 font-mono" x-text="'RD$' + parseFloat(p.sale_price).toFixed(2)"></td>
+                                <td class="p-4">
+                                    <span :class="parseFloat(p.tax_rate ?? 18) === 0 ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-sky-500/15 text-sky-300 border-sky-500/30'"
+                                          class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border"
+                                          x-text="parseFloat(p.tax_rate ?? 18) === 0 ? 'Exento' : parseFloat(p.tax_rate ?? 18) + '%'"></span>
+                                </td>
+                                <td class="p-4">
+                                    <span x-show="p.product_type === 'prepared'" class="bg-amber-500/10 text-amber-300 border-amber-500/25 px-2.5 py-1 rounded-full text-xs font-bold border">Carta Libre</span>
+                                    <span x-show="p.product_type !== 'prepared'" :class="parseInt(p.stock) > parseInt(p.min_stock) ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border-rose-500/30'" class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border" x-text="p.stock + ' ' + (p.sale_unit || '')"></span>
                                 </td>
                                 <td class="p-4 text-center space-x-1.5 whitespace-nowrap">
                                     <button x-show="p.product_type !== 'prepared'" @click="openStockMovementModal(p)"
@@ -1330,7 +1373,7 @@
                                             title="Dar entrada o ajustar stock (Kardex)">
                                         <i class="fa-solid fa-boxes-packing mr-1"></i>+ Stock
                                     </button>
-                                    <button @click="editProduct(p)" class="bg-slate-700 hover:bg-indigo-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Editar">
+                                    <button @click="editProduct(p)" class="bg-slate-800 hover:bg-orange-600 text-slate-300 hover:text-white border border-slate-700 p-2 rounded-xl transition-all" title="Editar">
                                         <i class="fa-solid fa-pen text-xs"></i>
                                     </button>
                                 </td>
@@ -1343,30 +1386,30 @@
     </main>
 
     <!-- ==================== MÓDULO 3: CLIENTES (RNC) ==================== -->
-    <main x-show="currentUser && activeTab === 'customers'" class="flex-1 flex flex-col p-6 overflow-y-auto bg-slate-900/50">
-        <div class="flex justify-between items-center mb-6">
+    <main x-show="currentUser && activeTab === 'customers'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5">
             <div>
-                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-users text-indigo-400"></i>
-                    <span>Directorio de Clientes (RNC / Cédula)</span>
+                <h2 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-users pos-theme-text"></i>
+                    <span>Directorio de Clientes & Cuentas por Cobrar (RNC / Cédula)</span>
                 </h2>
-                <p class="text-xs text-slate-400">Receptores fiscales para comprobantes de crédito fiscal o consumo.</p>
+                <p class="text-xs text-slate-400">Receptores fiscales para Crédito Fiscal (e-CF 31), Consumo y control de límites de crédito.</p>
             </div>
-            <button @click="openQuickCustomerModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2">
+            <button @click="openQuickCustomerModal()" class="pos-active-pill text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2 self-start sm:self-auto">
                 <i class="fa-solid fa-user-plus"></i><span>Nuevo Cliente</span>
             </button>
         </div>
 
-        <!-- Filtros de Clientes (Búsqueda por nombre/RNC y Tipo) -->
-        <div class="mb-4 flex flex-col sm:flex-row gap-3">
+        <!-- Filtros de Clientes -->
+        <div class="mb-4 flex flex-col sm:flex-row gap-3 pos-panel p-3 rounded-2xl">
             <div class="relative flex-1">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    <i class="fa-solid fa-magnifying-glass text-xs pos-theme-text"></i>
                 </span>
                 <input type="text" x-model="customerSearchQuery" placeholder="Filtrar por Razón Social, RNC o Cédula, teléfono..."
-                       class="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500 text-white placeholder-slate-400">
+                       class="w-full pl-10 pr-4 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-xs focus:outline-none focus:border-orange-500 text-white placeholder-slate-400">
             </div>
-            <select x-model="customerTypeFilter" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 text-slate-200 font-semibold">
+            <select x-model="customerTypeFilter" class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-orange-500 text-slate-200 font-semibold">
                 <option value="all">Todos los Tipos</option>
                 <option value="rnc">RNC (Crédito Fiscal)</option>
                 <option value="cedula">Cédula (Consumo)</option>
@@ -1374,12 +1417,12 @@
             </select>
         </div>
 
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
+        <div class="pos-panel rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-800/90 border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase">
-                            <th class="p-4">Razón Social</th>
+                        <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                            <th class="p-4">Razón Social / Cliente</th>
                             <th class="p-4">RNC / Cédula</th>
                             <th class="p-4">Tipo</th>
                             <th class="p-4">Límite Crédito</th>
@@ -1387,19 +1430,24 @@
                             <th class="p-4 text-center">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-700/60 text-sm">
+                    <tbody class="divide-y divide-slate-800/80 text-sm">
                         <template x-for="c in filteredCustomers" :key="c.id">
-                            <tr class="hover:bg-slate-700/30 transition-colors">
-                                <td class="p-4 font-medium text-white" x-text="c.business_name"></td>
-                                <td class="p-4 font-mono text-slate-300" x-text="c.rnc_cedula"></td>
-                                <td class="p-4 uppercase text-xs text-indigo-400 font-bold" x-text="c.type"></td>
-                                <td class="p-4 text-slate-300" x-text="'RD$' + parseFloat(c.credit_limit || 0).toFixed(2)"></td>
-                                <td class="p-4 font-bold text-rose-400" x-text="'RD$' + parseFloat(c.current_balance || 0).toFixed(2)"></td>
+                            <tr class="hover:bg-slate-800/40 transition-colors">
+                                <td class="p-4 font-bold text-white" x-text="c.business_name"></td>
+                                <td class="p-4 font-mono text-xs text-slate-300" x-text="c.rnc_cedula"></td>
+                                <td class="p-4">
+                                    <span :class="c.type === 'rnc' ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' : 'bg-sky-500/15 text-sky-300 border-sky-500/30'"
+                                          class="uppercase text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border" x-text="c.type"></span>
+                                </td>
+                                <td class="p-4 text-slate-300 font-mono text-xs" x-text="'RD$' + parseFloat(c.credit_limit || 0).toFixed(2)"></td>
+                                <td class="p-4 font-extrabold font-mono"
+                                    :class="parseFloat(c.current_balance || 0) > 0 ? 'text-rose-400' : 'text-emerald-400'"
+                                    x-text="'RD$' + parseFloat(c.current_balance || 0).toFixed(2)"></td>
                                 <td class="p-4 text-center space-x-2">
-                                    <button @click="editCustomer(c)" class="bg-slate-700 hover:bg-indigo-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Editar">
+                                    <button @click="editCustomer(c)" class="bg-slate-800 hover:bg-orange-600 text-slate-300 hover:text-white border border-slate-700 p-2 rounded-xl transition-all" title="Editar">
                                         <i class="fa-solid fa-pen text-xs"></i>
                                     </button>
-                                    <button @click="confirmDeleteCustomer(c)" class="bg-slate-700 hover:bg-rose-600 text-slate-300 hover:text-white p-2 rounded-xl transition-all" title="Eliminar">
+                                    <button @click="confirmDeleteCustomer(c)" class="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 p-2 rounded-xl transition-all" title="Eliminar">
                                         <i class="fa-solid fa-trash text-xs"></i>
                                     </button>
                                 </td>
@@ -1413,7 +1461,7 @@
 
     <!-- Modal Confirmación Eliminar Cliente -->
     <div x-show="customerDeleteModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div class="text-center mb-4">
                 <div class="w-14 h-14 bg-rose-500/20 text-rose-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-rose-500/30">
                     <i class="fa-solid fa-user-xmark text-2xl"></i>
@@ -1445,7 +1493,7 @@
     </div>
 
     <!-- ==================== MÓDULO 4: REPORTES & e-CF ==================== -->
-    <main x-show="currentUser && activeTab === 'reports'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50">
+    <main x-show="currentUser && activeTab === 'reports'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto">
         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
             <div>
                 <h2 class="text-xl font-extrabold text-white flex items-center space-x-2">
@@ -1662,18 +1710,18 @@
         </div>
 
         <!-- Filtros de Ventas (Texto, Método de Pago, Fechas y Cantidad) -->
-        <div class="mb-3 flex flex-col lg:flex-row flex-wrap items-stretch lg:items-end gap-2.5 bg-slate-800/80 border border-slate-700 p-3 rounded-2xl">
+        <div class="mb-3 flex flex-col lg:flex-row flex-wrap items-stretch lg:items-end gap-2.5 pos-panel p-3.5 rounded-2xl">
             <div class="relative flex-1 min-w-[200px]">
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Buscar</label>
-                <span class="absolute bottom-2 left-0 flex items-center pl-3 text-slate-400">
-                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Buscar</label>
+                <span class="absolute bottom-2.5 left-0 flex items-center pl-3 text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs pos-theme-text"></i>
                 </span>
-                <input type="text" x-model="salesSearchQuery" placeholder="ID (#13), e-NCF, cliente o estado..."
-                       class="w-full pl-9 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500 text-white placeholder-slate-400">
+                <input type="text" x-model="salesSearchQuery" placeholder="ID (#13), e-NCF, cliente o mesa..."
+                       class="w-full pl-9 pr-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-xl text-xs focus:outline-none focus:border-orange-500 text-white placeholder-slate-400">
             </div>
             <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Pago</label>
-                <select x-model="salesPaymentFilter" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500 text-slate-200 font-semibold">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Pago</label>
+                <select x-model="salesPaymentFilter" class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-orange-500 text-slate-200 font-semibold">
                     <option value="all">Todas</option>
                     <option value="cash">Efectivo</option>
                     <option value="card">Tarjeta</option>
@@ -1683,28 +1731,28 @@
                 </select>
             </div>
             <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Desde</label>
-                <input type="date" x-model="reportFilters.date_from" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Desde</label>
+                <input type="date" x-model="reportFilters.date_from" class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-orange-500">
             </div>
             <div>
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Hasta</label>
-                <input type="date" x-model="reportFilters.date_to" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Hasta</label>
+                <input type="date" x-model="reportFilters.date_to" class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-orange-500">
             </div>
             <div x-show="!reportFilters.date_from && !reportFilters.date_to">
-                <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Mostrar</label>
-                <select x-model.number="reportFilters.limit" @change="loadReports()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Mostrar</label>
+                <select x-model.number="reportFilters.limit" @change="loadReports()" class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-orange-500">
                     <option value="15">Últimas 15</option>
                     <option value="25">Últimas 25</option>
                     <option value="50">Últimas 50</option>
                     <option value="100">Últimas 100</option>
                 </select>
             </div>
-            <button @click="loadReports()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-all">
+            <button @click="loadReports()" class="pos-active-pill text-xs font-extrabold px-4 py-2 rounded-xl transition-all">
                 <i class="fa-solid fa-filter mr-1"></i>Filtrar
             </button>
             <button x-show="reportFilters.date_from || reportFilters.date_to || salesSearchQuery || salesPaymentFilter !== 'all'"
                     @click="salesSearchQuery = ''; salesPaymentFilter = 'all'; reportFilters = { date_from: '', date_to: '', limit: 15 }; loadReports()"
-                    class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
+                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
                 Limpiar
             </button>
         </div>
@@ -1714,14 +1762,14 @@
             <span>Total mostrado: <strong class="text-emerald-400 font-mono" x-text="'RD$' + filteredSalesHistory.filter(s => s.status !== 'cancelled' && s.ecf_type !== '34').reduce((sum, s) => sum + parseFloat(s.total || 0), 0).toFixed(2)"></strong></span>
         </div>
 
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
+        <div class="pos-panel rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-800/90 border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase">
+                        <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                             <th class="p-4">ID Venta</th>
                             <th class="p-4">Fecha</th>
-                            <th class="p-4">Tipo e-CF</th>
+                            <th class="p-4">Cliente / Comprobante</th>
                             <th class="p-4">Total</th>
                             <th class="p-4">Método Pago</th>
                             <th class="p-4">Estado DGII</th>
@@ -1729,23 +1777,34 @@
                             <th class="p-4 text-center">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-700/60 text-sm">
+                    <tbody class="divide-y divide-slate-800/80 text-sm">
                         <template x-for="sale in filteredSalesHistory" :key="sale.id">
-                            <tr class="hover:bg-slate-700/30 transition-colors" :class="sale.status === 'cancelled' ? 'opacity-60' : ''">
-                                <td class="p-4 font-mono font-bold text-indigo-400">
+                            <tr class="hover:bg-slate-800/40 transition-colors" :class="sale.status === 'cancelled' ? 'opacity-60' : ''">
+                                <td class="p-4 font-mono font-bold pos-theme-text">
                                     <span x-text="'#' + sale.id"></span>
                                     <span x-show="sale.status === 'cancelled'" class="block text-[10px] text-rose-400 uppercase">Anulada</span>
                                 </td>
-                                <td class="p-4 text-xs text-slate-300 whitespace-nowrap" x-text="sale.created_at"></td>
-                                <td class="p-4 font-bold text-slate-300">
-                                    <div x-text="({ '31': '31 - Crédito Fiscal', '32': '32 - Consumo', '33': '33 - Nota de Débito', '34': '34 - Nota de Crédito', '44': '44 - Regímenes Especiales', '45': '45 - Gubernamental' }[sale.ecf_type] || 'Ticket Comercial') + (sale.ecf_ncf ? ' (' + sale.ecf_ncf + ')' : '')"></div>
+                                <td class="p-4 text-xs text-slate-300 whitespace-nowrap font-mono" x-text="sale.created_at"></td>
+                                <td class="p-4">
+                                    <div class="font-bold text-white text-xs" x-text="sale.customer_name || 'Consumidor Final'"></div>
+                                    <div class="text-[11px] text-slate-400" x-text="({ '31': '31 - Crédito Fiscal', '32': '32 - Consumo', '33': '33 - Nota de Débito', '34': '34 - Nota de Crédito', '44': '44 - Regímenes Especiales', '45': '45 - Gubernamental' }[sale.ecf_type] || 'Ticket Comercial') + (sale.ecf_ncf ? ' · ' + sale.ecf_ncf : '')"></div>
                                     <div x-show="sale.reference_ncf" class="text-[10px] text-amber-400 font-normal" x-text="'Ref: ' + sale.reference_ncf"></div>
                                 </td>
-                                <td class="p-4 font-bold text-emerald-400">
+                                <td class="p-4 font-extrabold text-emerald-400 font-mono">
                                     <div x-text="'RD$' + parseFloat(sale.total).toFixed(2)"></div>
                                     <div x-show="parseFloat(sale.tip_amount || 0) > 0" class="text-[10px] text-amber-400 font-normal" x-text="'+ Propina RD$' + parseFloat(sale.tip_amount || 0).toFixed(2)"></div>
                                 </td>
-                                <td class="p-4 uppercase text-xs text-slate-300" x-text="sale.payment_method"></td>
+                                <td class="p-4">
+                                    <span :class="{
+                                            'bg-emerald-500/15 text-emerald-300 border-emerald-500/30': sale.payment_method === 'cash',
+                                            'bg-indigo-500/15 text-indigo-300 border-indigo-500/30': sale.payment_method === 'card',
+                                            'bg-sky-500/15 text-sky-300 border-sky-500/30': sale.payment_method === 'transfer',
+                                            'bg-amber-500/15 text-amber-300 border-amber-500/30': sale.payment_method === 'credit',
+                                            'bg-purple-500/15 text-purple-300 border-purple-500/30': sale.payment_method === 'mixed'
+                                          }"
+                                          class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border"
+                                          x-text="({ cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transfer', credit: 'Crédito', mixed: 'Mixto' })[sale.payment_method] || sale.payment_method"></span>
+                                </td>
                                 <td class="p-4">
                                     <span :class="{
                                             'bg-emerald-500/20 text-emerald-300 border-emerald-500/30': sale.ecf_status === 'approved',
@@ -1787,11 +1846,11 @@
     </main>
 
     <!-- ==================== MÓDULO 5: CAJA & TURNOS ==================== -->
-    <main x-show="currentUser && activeTab === 'cash'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50 space-y-6">
+    <main x-show="currentUser && activeTab === 'cash'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto space-y-6">
         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div>
-                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-vault text-indigo-400"></i>
+                <h2 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-vault pos-theme-text"></i>
                     <span>Control de Caja, Movimientos y Arqueo</span>
                 </h2>
                 <p class="text-xs text-slate-400">Apertura, entradas/retiros de caja chica, arqueo por denominación y cierre de turno.</p>
@@ -1808,7 +1867,8 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <!-- Resumen Estado Gaveta -->
-            <div class="lg:col-span-4 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+            <div class="lg:col-span-4 pos-panel rounded-2xl p-5 flex flex-col justify-between space-y-4 relative overflow-hidden">
+                <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r" :class="cashStatus.status === 'open' ? 'from-emerald-500 to-teal-400' : 'from-rose-500 to-orange-500'"></div>
                 <div>
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="font-bold text-white">Estado del Turno</h3>
@@ -1847,7 +1907,7 @@
             </div>
 
             <!-- Desglose Completo 4 Métodos + Total Turno -->
-            <div class="lg:col-span-8 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+            <div class="lg:col-span-8 pos-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <h3 class="font-bold text-white">Desglose de Ventas (Turno Actual)</h3>
                     <span class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-3 py-1 rounded-full font-bold"
@@ -1880,7 +1940,7 @@
         </div>
 
         <!-- Movimientos de Caja Chica del Turno -->
-        <div x-show="cashStatus.status === 'open' && (cashStatus.movements || []).length > 0" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+        <div x-show="cashStatus.status === 'open' && (cashStatus.movements || []).length > 0" class="pos-panel rounded-2xl p-5">
             <h3 class="font-bold text-white mb-3 text-sm flex items-center space-x-2">
                 <i class="fa-solid fa-arrows-rotate text-amber-400"></i>
                 <span>Movimientos de Efectivo (Turno Actual)</span>
@@ -1917,9 +1977,9 @@
         </div>
 
         <!-- Tabla Historial de Cierres de Caja (Últimos 10) -->
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+        <div class="pos-panel rounded-2xl p-5">
             <h3 class="font-bold text-white mb-4 flex items-center space-x-2">
-                <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i>
+                <i class="fa-solid fa-clock-rotate-left pos-theme-text"></i>
                 <span>Historial de Cierres y Arqueos de Caja (Últimos 10 Turnos)</span>
             </h3>
             <div class="overflow-x-auto">
@@ -1965,53 +2025,53 @@
     </main>
 
     <!-- ==================== MÓDULO 6: USUARIOS (SOLO ADMIN) ==================== -->
-    <main x-show="currentUser && activeTab === 'users'" class="flex-1 flex flex-col p-6 overflow-y-auto bg-slate-900/50">
+    <main x-show="currentUser && activeTab === 'users'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto">
         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
             <div>
-                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-user-gear text-indigo-400"></i>
-                    <span>Gestión de Usuarios y Roles de Acceso</span>
+                <h2 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-user-gear pos-theme-text"></i>
+                    <span>Gestión de Personal, Roles y PIN Táctil</span>
                 </h2>
-                <p class="text-xs text-slate-400">Administra cuentas de cajeros/as, camareras, cocina, supervisores y administradores.</p>
+                <p class="text-xs text-slate-400">Administra cuentas de cajeros/as, camareras, cocina, supervisores y sus PINs de acceso rápido.</p>
             </div>
-            <button @click="openUserModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2 self-start sm:self-auto">
+            <button @click="openUserModal()" class="pos-active-pill text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-lg transition-all flex items-center space-x-2 self-start sm:self-auto">
                 <i class="fa-solid fa-user-plus"></i><span>Nuevo Usuario</span>
             </button>
         </div>
 
         <!-- Barra de Filtros de Usuarios -->
-        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 mb-4 bg-slate-800/80 border border-slate-700 p-3 rounded-2xl">
+        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 mb-4 pos-panel p-3 rounded-2xl">
             <div class="relative flex-1 min-w-[200px]">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <i class="fa-solid fa-magnifying-glass text-xs text-indigo-400"></i>
+                    <i class="fa-solid fa-magnifying-glass text-xs pos-theme-text"></i>
                 </span>
                 <input type="text" x-model="userSearchQuery" placeholder="Buscar por nombre o correo..."
-                       class="w-full pl-9 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500">
+                       class="w-full pl-9 pr-3 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-orange-500">
             </div>
-            <select x-model="userRoleFilter" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <select x-model="userRoleFilter" class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
                 <option value="all">Todos los Roles</option>
                 <template x-for="r in rolesList" :key="r.id">
                     <option :value="r.id" x-text="r.name"></option>
                 </template>
             </select>
-            <select x-model="userStatusFilter" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <select x-model="userStatusFilter" class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
                 <option value="all">Todos los Estados</option>
                 <option value="active">Activos</option>
                 <option value="inactive">Inactivos</option>
             </select>
             <button x-show="userSearchQuery || userRoleFilter !== 'all' || userStatusFilter !== 'all'"
                     @click="userSearchQuery = ''; userRoleFilter = 'all'; userStatusFilter = 'all'"
-                    class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
+                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
                 <i class="fa-solid fa-xmark mr-1"></i>Limpiar
             </button>
             <span class="text-xs text-slate-400 ml-auto" x-text="'Mostrando ' + filteredUsers.length + ' de ' + usersList.length"></span>
         </div>
 
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden shadow-xl">
+        <div class="pos-panel rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-800/90 border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase">
+                        <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                             <th class="p-4">ID</th>
                             <th class="p-4">Nombre Completo</th>
                             <th class="p-4">Correo Electrónico</th>
@@ -2061,11 +2121,11 @@
     </main>
 
     <!-- ==================== MÓDULO 7: CONFIGURACIÓN FISCAL DGII ==================== -->
-    <main x-show="currentUser && activeTab === 'dgii_config'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50 space-y-6">
+    <main x-show="currentUser && activeTab === 'dgii_config'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto space-y-6">
         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div>
-                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-shield-halved text-indigo-400"></i>
+                <h2 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-shield-halved pos-theme-text"></i>
                     <span>Configuración Fiscal y Certificación DGII (e-CF)</span>
                 </h2>
                 <p class="text-xs text-slate-400">Prepara datos del emisor, certificado digital (.pfx/.p12), ambiente y secuencias e-NCF autorizadas.</p>
@@ -2077,9 +2137,9 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Datos del Emisor y Ambiente -->
-            <form @submit.prevent="saveBusinessConfig()" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4 text-sm">
-                <h3 class="font-bold text-white border-b border-slate-700 pb-2 flex items-center space-x-2">
-                    <i class="fa-solid fa-building text-indigo-400"></i><span>Datos del Emisor y Ambiente</span>
+            <form @submit.prevent="saveBusinessConfig()" class="pos-panel rounded-2xl p-5 space-y-4 text-sm">
+                <h3 class="font-bold text-white border-b border-slate-800 pb-2 flex items-center space-x-2">
+                    <i class="fa-solid fa-building pos-theme-text"></i><span>Datos del Emisor y Ambiente</span>
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -2126,14 +2186,14 @@
                     </div>
                 </div>
                 <div class="flex justify-end pt-2">
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 py-2.5 rounded-xl shadow transition-all text-xs">
+                    <button type="submit" class="pos-active-pill font-extrabold px-5 py-2.5 rounded-xl shadow transition-all text-xs">
                         <i class="fa-solid fa-floppy-disk mr-1.5"></i>Guardar Datos Fiscales
                     </button>
                 </div>
             </form>
 
             <!-- Certificado Digital .pfx / .p12 -->
-            <form @submit.prevent="uploadDgiiCertificate()" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4 text-sm flex flex-col justify-between">
+            <form @submit.prevent="uploadDgiiCertificate()" class="pos-panel rounded-2xl p-5 space-y-4 text-sm flex flex-col justify-between">
                 <div class="space-y-4">
                     <h3 class="font-bold text-white border-b border-slate-700 pb-2 flex items-center space-x-2">
                         <i class="fa-solid fa-key text-amber-400"></i><span>Certificado de Firma Digital (.pfx / .p12)</span>
@@ -2163,7 +2223,7 @@
         </div>
 
         <!-- Secuencias e-NCF Autorizadas -->
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="pos-panel rounded-2xl p-5 space-y-4">
             <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 border-b border-slate-700 pb-3">
                 <div>
                     <h3 class="font-bold text-white text-sm flex items-center space-x-2">
@@ -2214,7 +2274,7 @@
         <!-- URLs de Recepción para Registrar en DGII + Buzón ARECF / ACECF -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <!-- Endpoints de Recepción -->
-            <div class="lg:col-span-5 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-3 text-xs">
+            <div class="lg:col-span-5 pos-panel rounded-2xl p-5 space-y-3 text-xs">
                 <h3 class="font-bold text-white text-sm border-b border-slate-700 pb-2 flex items-center space-x-2">
                     <i class="fa-solid fa-plug text-sky-400"></i><span>URLs de Recepción para Portal DGII</span>
                 </h3>
@@ -2236,7 +2296,7 @@
             </div>
 
             <!-- Buzón de Comprobantes Recibidos (ARECF & ACECF) -->
-            <div class="lg:col-span-7 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
+            <div class="lg:col-span-7 pos-panel rounded-2xl p-5 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 border-b border-slate-700 pb-3">
                     <div>
                         <h3 class="font-bold text-white text-sm flex items-center space-x-2">
@@ -2304,22 +2364,22 @@
     </main>
 
     <!-- ==================== MÓDULO 8: MESAS & MENÚ QR (GEOCERCA GPS) ==================== -->
-    <main x-show="currentUser && activeTab === 'qr_tables'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto bg-slate-900/50 space-y-6">
+    <main x-show="currentUser && activeTab === 'qr_tables'" class="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto space-y-6">
         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div>
-                <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-qrcode text-orange-400"></i>
+                <h2 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-qrcode pos-theme-text"></i>
                     <span>Menú QR por Mesa y Validación de Ubicación (GPS)</span>
                 </h2>
                 <p class="text-xs text-slate-400">Cada mesa tiene su número y llave única. Los pedidos entran directo a Cocina identificados como 📱 QR.</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <button type="button" @click="window.open('qr_print.php', '_blank')"
-                        class="bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg flex items-center space-x-2">
+                        class="pos-active-pill text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-lg flex items-center space-x-2">
                     <i class="fa-solid fa-print"></i><span>Imprimir Todas las Tarjetas QR</span>
                 </button>
                 <button type="button" @click="regenerateTableQr('all')"
-                        class="bg-slate-800 hover:bg-rose-600 border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition-colors">
+                        class="bg-slate-900 hover:bg-rose-600 border border-slate-700 text-slate-200 hover:text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition-colors">
                     <i class="fa-solid fa-key mr-1"></i>Regenerar Todas las Llaves
                 </button>
             </div>
@@ -2327,7 +2387,7 @@
 
         <!-- Configuración General de Mesas, Túnel Cloudflare y Geocerca GPS -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-6 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4 text-xs">
+            <div class="lg:col-span-6 pos-panel rounded-2xl p-5 space-y-4 text-xs">
                 <h3 class="font-bold text-white text-sm border-b border-slate-700 pb-2 flex items-center space-x-2">
                     <i class="fa-solid fa-chair text-orange-400"></i><span>1. Cantidad de Mesas y Dominio / Túnel</span>
                 </h3>
@@ -2355,7 +2415,7 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-6 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4 text-xs">
+            <div class="lg:col-span-6 pos-panel rounded-2xl p-5 space-y-4 text-xs">
                 <div class="flex justify-between items-center border-b border-slate-700 pb-2">
                     <h3 class="font-bold text-white text-sm flex items-center space-x-2">
                         <i class="fa-solid fa-location-crosshairs text-emerald-400"></i><span>2. Protección Anti-Pedidos Fuera del Local (GPS + Wi-Fi)</span>
@@ -2400,7 +2460,7 @@
 
                 <div class="flex justify-end pt-1">
                     <button type="button" @click="saveQrSettings()"
-                            class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg transition-all">
+                            class="pos-active-pill font-extrabold px-5 py-2.5 rounded-xl shadow-lg transition-all">
                         <i class="fa-solid fa-floppy-disk mr-1.5"></i>Guardar Configuración QR
                     </button>
                 </div>
@@ -2410,10 +2470,13 @@
         <!-- Tarjetas Individuales de QR por Mesa -->
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
             <template x-for="tbl in qrTablesList" :key="tbl.table_number">
-                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 flex flex-col items-center text-center space-y-3 shadow-lg">
-                    <div class="flex items-center justify-between w-full">
-                        <span class="bg-orange-600 text-white font-extrabold text-xs px-3 py-1 rounded-full" x-text="'MESA ' + tbl.table_number"></span>
-                        <span class="text-[10px] font-mono text-slate-400" x-text="'Key: ' + tbl.qr_token.slice(0, 6) + '…'"></span>
+                <div class="pos-card-surface relative overflow-hidden border border-slate-800 rounded-2xl p-4 flex flex-col items-center text-center space-y-3">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-orange-500 to-amber-400"></div>
+                    <div class="flex items-center justify-between w-full pt-0.5">
+                        <span class="pos-active-pill font-extrabold text-xs px-3 py-1 rounded-full" x-text="'MESA ' + tbl.table_number"></span>
+                        <span class="text-[10px] font-bold"
+                              :class="getActiveOrderForTable('Mesa ' + tbl.table_number) ? 'text-amber-300' : 'text-emerald-400'"
+                              x-text="getActiveOrderForTable('Mesa ' + tbl.table_number) ? '🔥 Ocupada' : '● Libre'"></span>
                     </div>
                     <div class="bg-white p-2.5 rounded-2xl shadow-inner flex items-center justify-center min-h-[136px] min-w-[136px]"
                          x-html="renderQrSvg(getTableQrUrl(tbl))"></div>
@@ -2438,7 +2501,7 @@
 
     <!-- Modal Crear / Editar Usuario (CRUD) -->
     <div x-show="userModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-lg font-bold text-white mb-2" x-text="userForm.id ? 'Editar Usuario' : 'Registrar Nuevo Usuario'"></h3>
             <p class="text-xs text-slate-400 mb-4">Configura la cuenta y el rol de acceso del usuario al sistema.</p>
             <form @submit.prevent="saveUser()" class="space-y-4 text-sm">
@@ -2478,9 +2541,9 @@
                         </select>
                     </div>
                 </div>
-                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
-                    <button type="button" @click="userModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-xl">Cancelar</button>
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-xl font-semibold">Guardar Usuario</button>
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-800">
+                    <button type="button" @click="userModalOpen = false" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl font-semibold">Cancelar</button>
+                    <button type="submit" class="pos-active-pill px-5 py-2 rounded-xl font-extrabold">Guardar Usuario</button>
                 </div>
             </form>
         </div>
@@ -2488,7 +2551,7 @@
 
     <!-- Modal Advertencia Cambio de Modo DGII -->
     <div x-show="dgiiConfirmModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div class="text-center mb-4">
                 <div :class="pendingDgiiStatus == 1 ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'" class="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3 border">
                     <i :class="pendingDgiiStatus == 1 ? 'fa-solid fa-shield-halved' : 'fa-solid fa-triangle-exclamation'" class="text-2xl"></i>
@@ -2519,7 +2582,7 @@
 
     <!-- Modal Confirmación de Cobro & Devuelta -->
     <div x-show="checkoutConfirmModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div class="text-center mb-4">
                 <div class="w-14 h-14 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-emerald-500/30">
                     <i class="fa-solid fa-cash-register text-2xl"></i>
@@ -2623,7 +2686,7 @@
 
     <!-- Modal Abrir Caja -->
     <div x-show="openCashModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div class="text-center mb-4">
                 <div class="w-14 h-14 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-emerald-500/30">
                     <i class="fa-solid fa-lock-open text-2xl"></i>
@@ -2653,7 +2716,7 @@
 
     <!-- Modal Movimiento de Caja Chica (Ingreso / Retiro) -->
     <div x-show="cashMovementModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-lg font-bold text-white mb-1" x-text="cashMovementForm.type === 'in' ? 'Registrar Ingreso de Efectivo' : 'Registrar Retiro / Gasto de Caja'"></h3>
             <p class="text-xs text-slate-400 mb-4">Este movimiento afecta el efectivo esperado en gaveta para el cuadre del turno.</p>
             <form @submit.prevent="submitCashMovement()" class="space-y-4 text-sm">
@@ -2677,7 +2740,7 @@
 
     <!-- Modal Cerrar Caja & Arqueo por Denominación -->
     <div x-show="closeCashModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="pos-modal rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-3">
                 <div>
                     <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-calculator text-rose-400 mr-2"></i>Cierre de Caja y Arqueo de Gaveta</h3>
@@ -2732,7 +2795,7 @@
 
     <!-- Modal Reporte de Cuadre de Caja (Cierre de Turno) -->
     <div x-show="cashReportModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div class="text-center mb-4">
                 <div class="w-14 h-14 bg-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-indigo-500/30">
                     <i class="fa-solid fa-vault text-2xl"></i>
@@ -2804,29 +2867,29 @@
     </div>
 
     <!-- Modal Crear / Editar Producto (Inventario) -->
-    <div x-show="productModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h3 class="text-lg font-bold text-white mb-2" x-text="productForm.id ? 'Editar Producto' : 'Registrar Nuevo Producto'"></h3>
-            <p class="text-xs text-slate-400 mb-4">Completa los datos del producto. Los campos marcados con * son obligatorios.</p>
+    <div x-show="productModalOpen" x-transition class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="pos-modal rounded-3xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
+            <h3 class="text-lg font-extrabold text-white mb-2" x-text="productForm.id ? 'Editar Producto / Plato' : 'Registrar Nuevo Producto / Plato'"></h3>
+            <p class="text-xs text-slate-400 mb-4">Completa los datos del plato, bebida o insumo. Los campos marcados con * son obligatorios.</p>
             <form @submit.prevent="saveProduct()" class="space-y-4 text-sm">
                 <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1"><i class="fa-solid fa-barcode text-indigo-400 mr-1"></i> Código de Barras *</label>
-                    <input type="text" x-model="productForm.barcode" @change="checkExistingBarcode()" @keydown.enter.prevent="checkExistingBarcode()" required placeholder="Escanea o escribe el código de barras"
-                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
+                    <label class="block text-xs font-medium text-slate-400 mb-1"><i class="fa-solid fa-barcode pos-theme-text mr-1"></i> Código / SKU *</label>
+                    <input type="text" x-model="productForm.barcode" @change="checkExistingBarcode()" @keydown.enter.prevent="checkExistingBarcode()" required placeholder="Escanea código de barras o escribe código interno (ej: ASD-001)"
+                           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-orange-500 focus:outline-none font-mono">
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Nombre del Producto *</label>
-                        <input type="text" x-model="productForm.name" required placeholder="Ej: Arroz Premium 5lb"
-                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Nombre del Plato o Producto *</label>
+                        <input type="text" x-model="productForm.name" required placeholder="Ej: Churrasco Angus 12oz / Cerveza Presidente"
+                               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-orange-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Tipo de Producto</label>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Tipo de Ítem</label>
                         <select x-model="productForm.product_type" :disabled="!!productForm.is_ingredient"
-                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none disabled:opacity-60">
-                            <option value="standard">Estándar (Inventario)</option>
-                            <option value="prepared">Plato / Pizza (Menú Libre)</option>
-                            <option value="service">Servicio</option>
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-orange-500 focus:outline-none disabled:opacity-60">
+                            <option value="standard">📦 Estándar (Controla Stock)</option>
+                            <option value="prepared">🔥 Plato / Cocina (Carta Libre)</option>
+                            <option value="service">🛎️ Servicio</option>
                         </select>
                     </div>
                 </div>
@@ -2834,7 +2897,7 @@
                     <input type="checkbox" x-model="productForm.is_ingredient" @change="if(productForm.is_ingredient){ productForm.product_type = 'standard'; if(!productForm.sale_price) productForm.sale_price = 0; }"
                            class="rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-purple-500">
                     <span class="text-xs text-slate-200">
-                        <strong class="text-purple-300">Es insumo / masa (materia prima):</strong> lleva stock propio y <u>no aparece</u> en el menú de venta.
+                        <strong class="text-purple-300">Es insumo / materia prima:</strong> lleva stock propio y <u>no aparece</u> en el menú de venta.
                     </span>
                 </label>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2916,15 +2979,15 @@
                                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono">
                     </div>
                 </div>
-                <!-- Receta / Insumos que descuenta al vender (ej. Masa de Pizza) -->
+                <!-- Receta / Insumos que descuenta al vender -->
                 <div x-show="!productForm.is_ingredient" class="bg-slate-900/70 border border-slate-700 rounded-2xl p-3.5 space-y-2.5">
                     <div class="flex justify-between items-center">
-                        <span class="text-xs font-bold text-sky-300"><i class="fa-solid fa-cubes-stacked mr-1"></i>Insumos / Masas que descuenta al vender</span>
-                        <span class="text-[10px] text-slate-400">Opcional (ej. 1 Masa Grande por pizza)</span>
+                        <span class="text-xs font-bold text-sky-300"><i class="fa-solid fa-cubes-stacked mr-1"></i>Receta / Insumos que descuenta al vender</span>
+                        <span class="text-[10px] text-slate-400">Opcional (ej. 1 porción de carne o insumo por plato)</span>
                     </div>
                     <div class="flex gap-2">
-                        <select x-model="recipeDraft.ingredient_id" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
-                            <option value="">Selecciona una masa o insumo...</option>
+                        <select x-model="recipeDraft.ingredient_id" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-orange-500 focus:outline-none">
+                            <option value="">Selecciona un insumo registrado...</option>
                             <template x-for="ing in availableIngredients" :key="ing.id">
                                 <option :value="ing.id" x-text="ing.name + ' (Stock: ' + ing.stock + ' ' + (ing.sale_unit || '') + ')'"></option>
                             </template>
@@ -2949,9 +3012,9 @@
                         </template>
                     </div>
                 </div>
-                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
-                    <button type="button" @click="productModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl transition-colors">Cancelar</button>
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg shadow-indigo-600/30 transition-all">
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-800">
+                    <button type="button" @click="productModalOpen = false" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2.5 rounded-xl transition-colors font-semibold">Cancelar</button>
+                    <button type="submit" class="pos-active-pill px-5 py-2.5 rounded-xl font-extrabold shadow-lg transition-all">
                         <i class="fa-solid fa-floppy-disk mr-1"></i> <span x-text="productForm.id ? 'Actualizar Producto' : 'Guardar Producto'"></span>
                     </button>
                 </div>
@@ -2961,7 +3024,7 @@
 
     <!-- Modal Entrada / Ajuste de Stock (Kardex) -->
     <div x-show="stockMovementModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-lg font-bold text-white mb-1 flex items-center space-x-2">
                 <i class="fa-solid fa-boxes-packing text-emerald-400"></i>
                 <span>Movimiento de Stock (Kardex)</span>
@@ -3010,7 +3073,7 @@
 
     <!-- Modal Crear Categoría Rápida -->
     <div x-show="quickCategoryModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-sm w-full p-6 shadow-2xl">
             <h3 class="text-lg font-bold text-white mb-2">Nueva Categoría</h3>
             <p class="text-xs text-slate-400 mb-4">Crea una categoría rápida para asignarla al producto.</p>
             <form @submit.prevent="saveQuickCategory()" class="space-y-4 text-sm">
@@ -3024,9 +3087,9 @@
                     <input type="text" x-model="quickCategoryForm.description" placeholder="Breve descripción"
                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
                 </div>
-                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
-                    <button type="button" @click="quickCategoryModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl transition-colors">Cancelar</button>
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold">Crear Categoría</button>
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-800">
+                    <button type="button" @click="quickCategoryModalOpen = false" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2.5 rounded-xl transition-colors font-semibold">Cancelar</button>
+                    <button type="submit" class="pos-active-pill px-5 py-2.5 rounded-xl font-extrabold">Crear Categoría</button>
                 </div>
             </form>
         </div>
@@ -3034,7 +3097,7 @@
 
     <!-- Modal Crear / Editar Cliente Rápido -->
     <div x-show="quickCustomerModalOpen" x-transition class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="pos-modal rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-lg font-bold text-white mb-2" x-text="quickCustomerForm.id ? 'Editar Cliente' : 'Registrar Nuevo Cliente'"></h3>
             <p class="text-xs text-slate-400 mb-4">Datos del receptor fiscal para comprobantes e-CF / DGII.</p>
             <form @submit.prevent="saveQuickCustomer()" class="space-y-4 text-sm">
@@ -3075,9 +3138,9 @@
                     <input type="text" x-model="quickCustomerForm.address" placeholder="Dirección del cliente"
                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none">
                 </div>
-                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-700">
-                    <button type="button" @click="quickCustomerModalOpen = false" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl transition-colors">Cancelar</button>
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold">
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-800">
+                    <button type="button" @click="quickCustomerModalOpen = false" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2.5 rounded-xl transition-colors font-semibold">Cancelar</button>
+                    <button type="submit" class="pos-active-pill px-5 py-2.5 rounded-xl font-extrabold">
                         <i class="fa-solid fa-floppy-disk mr-1"></i> <span x-text="quickCustomerForm.id ? 'Actualizar Cliente' : 'Guardar Cliente'"></span>
                     </button>
                 </div>
@@ -3650,6 +3713,15 @@
                 get tableNumbers() {
                     const count = Math.max(1, Math.min(60, parseInt(this.business?.tables_count || this.qrSettings?.tables_count || 15)));
                     return Array.from({ length: count }, (_, i) => i + 1);
+                },
+
+                get floorTables() {
+                    return this.tableNumbers.map(num => {
+                        const name = 'Mesa ' + num;
+                        const ord = this.getActiveOrderForTable(name) || null;
+                        const total = ord ? (ord.items || []).reduce((s, it) => s + (parseFloat(it.quantity || 0) * parseFloat(it.unit_price || 0)), 0) : 0;
+                        return { num, name, ord, total };
+                    });
                 },
 
                 async loadQrTables() {
